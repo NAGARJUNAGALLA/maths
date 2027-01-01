@@ -27,10 +27,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 16px;
+      padding: 10px 16px;
       background: rgba(15, 23, 42, 0.9);
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       z-index: 10;
+      gap: 12px;
     }
 
     .counter {
@@ -38,11 +39,39 @@
       font-weight: 600;
       letter-spacing: 0.5px;
       color: #38bdf8;
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
 
     .hint {
       font-size: 12px;
       color: #94a3b8;
+    }
+
+    .fs-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.12);
+      color: #e0f2fe;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      white-space: nowrap;
+    }
+
+    .fs-btn:hover {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: rgba(56, 189, 248, 0.7);
     }
 
     .viewer {
@@ -55,6 +84,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      background: #0f172a;
     }
 
     .track {
@@ -80,6 +110,44 @@
       border-radius: 8px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
       pointer-events: none;
+    }
+
+    /* Fullscreen clean presentation mode */
+    body.is-fullscreen .topbar,
+    body.is-fullscreen .dots {
+      display: none;
+    }
+
+    body.is-fullscreen .slide {
+      padding: 0;
+    }
+
+    body.is-fullscreen .slide img {
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    body.is-fullscreen .fs-exit-floating {
+      display: inline-flex;
+    }
+
+    .fs-exit-floating {
+      display: none;
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      right: 12px;
+      z-index: 20;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.7);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      align-items: center;
+      gap: 6px;
     }
 
     .nav-btn {
@@ -142,14 +210,27 @@
       border-radius: 10px;
       max-width: 340px;
     }
+
+    @media (max-width: 600px) {
+      .hint { display: none; }
+    }
   </style>
 </head>
 <body>
 
   <header class="topbar">
     <div class="counter" id="counter">1 / 1</div>
-    <div class="hint">Swipe left/right or use arrow keys</div>
+    <div class="topbar-right">
+      <div class="hint">Swipe, arrows, or F for full screen</div>
+      <button class="fs-btn" id="fsBtn" aria-label="Enter full screen">
+        <span aria-hidden="true">&#x26F6;</span> Full Screen
+      </button>
+    </div>
   </header>
+
+  <button class="fs-exit-floating" id="fsExitBtn" aria-label="Exit full screen">
+    &#x2715; Exit Full Screen
+  </button>
 
   <main class="viewer" id="viewer">
     <button class="nav-btn prev" id="prevBtn" aria-label="Previous image">&#10094;</button>
@@ -172,6 +253,8 @@
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
     const viewer = document.getElementById("viewer");
+    const fsBtn = document.getElementById("fsBtn");
+    const fsExitBtn = document.getElementById("fsExitBtn");
 
     let currentIndex = 0;
     let slides = [];
@@ -179,6 +262,56 @@
     let currentX = 0;
     let isDragging = false;
 
+    // ===== FULL SCREEN LOGIC =====
+    function isNativeFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFullscreenState(active) {
+      document.body.classList.toggle("is-fullscreen", active);
+    }
+
+    function toggleFullscreen() {
+      const el = document.documentElement;
+      const isPseudoFs = document.body.classList.contains("is-fullscreen");
+
+      if (isNativeFullscreen()) {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else if (isPseudoFs) {
+        updateFullscreenState(false);
+      } else {
+        if (el.requestFullscreen) {
+          el.requestFullscreen().then(() => {
+            updateFullscreenState(true);
+          }).catch(() => {
+            // Fallback for browsers blocking native fullscreen
+            updateFullscreenState(true);
+          });
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+          updateFullscreenState(true);
+        } else {
+          // iOS Safari fallback: hide bars for maximized view
+          updateFullscreenState(true);
+        }
+      }
+    }
+
+    fsBtn.addEventListener("click", toggleFullscreen);
+    fsExitBtn.addEventListener("click", toggleFullscreen);
+
+    document.addEventListener("fullscreenchange", () => {
+      updateFullscreenState(isNativeFullscreen());
+    });
+    document.addEventListener("webkitfullscreenchange", () => {
+      updateFullscreenState(isNativeFullscreen());
+    });
+
+    // Double-click desktop viewer to toggle fullscreen
+    viewer.addEventListener("dblclick", toggleFullscreen);
+
+    // ===== SLIDESHOW LOGIC =====
     function loadImageWithFallback(img, slide, index, extAttempt = 0) {
       const ext = FILE_EXTS[extAttempt];
       img.src = `${FOLDER_PATH}${index}${ext}`;
@@ -248,6 +381,10 @@
     window.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight") goToSlide(currentIndex + 1);
       if (e.key === "ArrowLeft") goToSlide(currentIndex - 1);
+      if (e.key === "f" || e.key === "F") toggleFullscreen();
+      if (e.key === "Escape" && document.body.classList.contains("is-fullscreen") && !isNativeFullscreen()) {
+        updateFullscreenState(false);
+      }
     });
 
     viewer.addEventListener("touchstart", (e) => {
