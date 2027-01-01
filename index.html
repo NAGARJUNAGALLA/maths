@@ -2,450 +2,1986 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Image Slideshow</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grade IV — Unit Fractions Digital Lesson App</title>
+  <!-- Load Tailwind CSS for responsive classroom UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      color: #1f2937;
       margin: 0;
-      padding: 0;
+      padding: 16px;
+      background: #f1f5f9;
+    }
+
+    .app-container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .sheet {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.35);
+    }
+
+    /* Interactive Fraction Bar */
+    .bar {
+      display: flex;
+      height: 44px;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+      user-select: none;
+    }
+
+    .bar-segment {
+      flex: 1;
+      border-right: 1.5px solid #334155;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: transparent;
       -webkit-tap-highlight-color: transparent;
     }
+    .bar-segment:last-child { border-right: none; }
+    .bar-segment:hover { background-color: #ccfbf1; }
+    .bar-segment.shaded {
+      background-color: #0f766e;
+      color: #ffffff;
+    }
+    .bar-segment.shaded-alt {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+    .bar-segment.shaded-static {
+      background-color: #14b8a6;
+      color: #ffffff;
+      cursor: default;
+    }
+    .bar-segment.static {
+      cursor: default;
+    }
+    .bar-segment.static:hover {
+      background-color: #ffffff;
+    }
 
-    html, body {
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Virtual Strip Wall */
+    .wall-row {
       display: flex;
-      flex-direction: column;
-    }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 16px;
-      background: rgba(15, 23, 42, 0.9);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      z-index: 10;
-      gap: 12px;
-    }
-
-    .counter {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      color: #38bdf8;
-      white-space: nowrap;
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .hint {
-      font-size: 12px;
-      color: #94a3b8;
-    }
-
-    .fs-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      height: 36px;
+      border: 1.5px solid #334155;
       border-radius: 6px;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      background: rgba(56, 189, 248, 0.12);
-      color: #e0f2fe;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.2s, border-color 0.2s;
-      white-space: nowrap;
-    }
-
-    .fs-btn:hover {
-      background: rgba(56, 189, 248, 0.28);
-      border-color: rgba(56, 189, 248, 0.7);
-    }
-
-    .viewer {
-      position: relative;
-      flex: 1;
-      width: 100%;
       overflow: hidden;
-      touch-action: pan-y;
+      background: #ffffff;
+    }
+    .wall-cell {
+      flex: 1;
+      border-right: 1px solid #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: #1e293b;
       user-select: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #0f172a;
+    }
+    .wall-cell:last-child { border-right: none; }
+    .wall-cell:hover { filter: brightness(0.94); }
+    .wall-cell.selected-strip {
+      background-color: #0f766e !important;
+      color: #ffffff !important;
     }
 
-    .track {
-      display: flex;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
-    }
-
-    .slide {
-      min-width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-
-    .slide img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      border-radius: 8px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-      pointer-events: none;
-    }
-
-    /* Fullscreen clean presentation mode */
-    body.is-fullscreen .topbar,
-    body.is-fullscreen .dots {
-      display: none;
-    }
-
-    body.is-fullscreen .slide {
-      padding: 0;
-    }
-
-    body.is-fullscreen .slide img {
-      border-radius: 0;
-      box-shadow: none;
-    }
-
-    body.is-fullscreen .fs-exit-floating {
+    /* Click-to-circle fraction pills */
+    .fraction-pill {
       display: inline-flex;
-    }
-
-    .fs-exit-floating {
-      display: none;
-      position: fixed;
-      top: calc(12px + env(safe-area-inset-top));
-      right: 12px;
-      z-index: 20;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(15, 23, 42, 0.7);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-      align-items: center;
-      gap: 6px;
-    }
-
-    .nav-btn {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(15, 23, 42, 0.65);
-      color: #fff;
-      font-size: 20px;
-      cursor: pointer;
-      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(4px);
-      z-index: 5;
-      transition: background 0.2s;
-    }
-
-    .nav-btn:hover { background: rgba(56, 189, 248, 0.4); }
-    .nav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
-    .prev { left: 12px; }
-    .next { right: 12px; }
-
-    .dots {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-      background: rgba(15, 23, 42, 0.9);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      flex-wrap: wrap;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: none;
-      background: #475569;
+      width: 56px;
+      height: 66px;
+      border-radius: 9999px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 700;
+      color: #0f172a;
       cursor: pointer;
-      transition: transform 0.2s, background 0.2s;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+    .fraction-pill:hover { border-color: #0f766e; background: #f0fdfa; }
+    .fraction-pill.circled {
+      border: 3px solid #0f766e;
+      background: #ccfbf1;
+      color: #0f766e;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    }
+    .fraction-pill .num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 6px;
+      line-height: 1.1;
+      font-size: 16px;
+    }
+    .fraction-pill .den {
+      padding: 0 6px;
+      line-height: 1.2;
+      font-size: 16px;
     }
 
-    .dot.active {
-      background: #38bdf8;
-      transform: scale(1.3);
-    }
-
-    .error-box {
-      text-align: center;
-      padding: 24px;
-      color: #cbd5e1;
-      font-size: 14px;
-      border: 1px dashed #475569;
+    /* Ordering buttons */
+    .order-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 56px;
+      padding: 7px 13px;
       border-radius: 10px;
-      max-width: 340px;
+      border: 2px solid #0f766e;
+      background: #f0fdfa;
+      color: #0f766e;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
+    .order-tile:hover { background: #ccfbf1; transform: translateY(-1px); }
+    .order-tile:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
 
-    @media (max-width: 600px) {
-      .hint { display: none; }
+    /* Print Styles */
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .no-print { display: none !important; }
+      .tab-panel { display: block !important; }
+      .sheet {
+        border: none;
+        box-shadow: none;
+        padding: 10px 0;
+        margin-bottom: 18px;
+        page-break-inside: avoid;
+      }
+      .page-break { page-break-before: always; }
+      .bar-segment.shaded,
+      .bar-segment.shaded-static {
+        background-color: #99f6e4 !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .bar-segment.shaded-alt {
+        background-color: #bae6fd !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
     }
   </style>
 </head>
 <body>
+  <div class="app-container">
 
-  <header class="topbar">
-    <div class="counter" id="counter">1 / 1</div>
-    <div class="topbar-right">
-      <div class="hint">Swipe, arrows, or F for full screen</div>
-      <button class="fs-btn" id="fsBtn" aria-label="Enter full screen">
-        <span aria-hidden="true">&#x26F6;</span> Full Screen
+    <!-- Top App Header -->
+    <header class="no-print bg-teal-900 text-white rounded-2xl p-4 sm:p-5 mb-4 shadow-lg flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-teal-200">Grade IV Mathematics &bull; Digital Lesson App</div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Unit Fractions: Complete Interactive Lesson</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="window.print()" class="bg-white text-teal-900 hover:bg-teal-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow cursor-pointer">
+          Print Lesson / Worksheets
+        </button>
+      </div>
+    </header>
+
+    <!-- 7-Stage Navigation Tabs -->
+    <nav class="no-print bg-white border border-slate-200 rounded-2xl p-2 mb-5 shadow-sm grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5" aria-label="Lesson Stages">
+      <button type="button" data-tab="warmup" onclick="switchTab('warmup')" class="tab-btn active text-xs font-bold px-2.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer">
+        1. Warm-Up <span class="block text-[10px] font-medium opacity-80">Fair Share (5m)</span>
       </button>
-    </div>
-  </header>
+      <button type="button" data-tab="basics" onclick="switchTab('basics')" class="tab-btn text-xs font-bold px-2.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer">
+        2. Basics <span class="block text-[10px] font-medium opacity-80">&amp; Shading Lab</span>
+      </button>
+      <button type="button" data-tab="explore" onclick="switchTab('explore')" class="tab-btn text-xs font-bold px-2.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer">
+        3. Explore <span class="block text-[10px] font-medium opacity-80">Strip Wall</span>
+      </button>
+      <button type="button" data-tab="ordering" onclick="switchTab('ordering')" class="tab-btn text-xs font-bold px-2.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer">
+        4. Ordering Lab <span class="block text-[10px] font-medium opacity-80">Asc &amp; Desc Model</span>
+      </button>
+      <button type="button" data-tab="guided" onclick="switchTab('guided')" class="tab-btn text-xs font-bold px-2.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer">
+        5. Guided <span class="block text-[10px] font-medium opacity-80">Whiteboard</span>
+      </button>
+      <button type="button" data-tab="practice" onclick="switchTab('practice')" class="tab-btn text-xs font-bold px-2.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer">
+        6. Practice <span class="block text-[10px] font-medium opacity-80">Sheets A &amp; B</span>
+      </button>
+      <button type="button" data-tab="exit" onclick="switchTab('exit')" class="tab-btn text-xs font-bold px-2.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer">
+        7. Exit Ticket <span class="block text-[10px] font-medium opacity-80">10 Tickets</span>
+      </button>
+    </nav>
 
-  <button class="fs-exit-floating" id="fsExitBtn" aria-label="Exit full screen">
-    &#x2715; Exit Full Screen
-  </button>
+    <!-- ==========================================
+         TAB 1: WARM-UP — DIGITAL FAIR SHARE CUTTER
+         ========================================== -->
+    <section id="tab-warmup" class="tab-panel sheet">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-700 pb-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-teal-800">Tab 1: Digital Fair Share Cutter</h2>
+          <p class="text-sm text-slate-600">Switch between roti, chocolate bar, and ribbon. Toggle Equal vs. Unequal cuts to show why fair sharing requires EQUAL parts.</p>
+        </div>
+        <span class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full">0&ndash;5 min</span>
+      </div>
 
-  <main class="viewer" id="viewer">
-    <button class="nav-btn prev" id="prevBtn" aria-label="Previous image">&#10094;</button>
-    <div class="track" id="track"></div>
-    <button class="nav-btn next" id="nextBtn" aria-label="Next image">&#10095;</button>
-  </main>
+      <!-- Controls -->
+      <div class="no-print bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase text-slate-500 mb-1.5">Real-Life Item</div>
+          <div class="flex flex-wrap gap-2" id="scenario-buttons">
+            <button type="button" onclick="setScenario('roti')" class="scenario-btn px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 border-teal-700 bg-teal-700 text-white cursor-pointer">1 Roti / Pizza</button>
+            <button type="button" onclick="setScenario('chocolate')" class="scenario-btn px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">1 Chocolate Bar</button>
+            <button type="button" onclick="setScenario('ribbon')" class="scenario-btn px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">1 Ribbon</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase text-slate-500 mb-1.5">Number of Friends</div>
+          <div class="flex flex-wrap gap-1.5" id="friend-buttons">
+            <button type="button" onclick="setFriends(2)" class="friend-btn px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-teal-700 bg-teal-700 text-white cursor-pointer">2</button>
+            <button type="button" onclick="setFriends(3)" class="friend-btn px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">3</button>
+            <button type="button" onclick="setFriends(4)" class="friend-btn px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">4</button>
+            <button type="button" onclick="setFriends(6)" class="friend-btn px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">6</button>
+            <button type="button" onclick="setFriends(8)" class="friend-btn px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">8</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase text-slate-500 mb-1.5">Cut Mode</div>
+          <div class="flex gap-2">
+            <button type="button" id="btn-equal" onclick="setCutMode(true)" class="px-3.5 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 border-teal-700 bg-teal-700 text-white cursor-pointer">Equal Cuts (Fair)</button>
+            <button type="button" id="btn-unequal" onclick="setCutMode(false)" class="px-3.5 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 border-rose-300 bg-white text-rose-700 cursor-pointer">Unequal Cuts (Unfair)</button>
+          </div>
+        </div>
+      </div>
 
-  <footer class="dots" id="dots"></footer>
+      <!-- Visual Roti + Linear Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col items-center">
+          <h3 class="text-sm font-bold text-slate-700 mb-2"><span id="item-title-circle">1 Roti / Pizza</span> Shared Among <span id="roti-friends-label">2</span> Friends</h3>
+          <svg id="roti-svg" viewBox="0 0 220 220" class="w-52 h-52 sm:w-56 sm:h-56 drop-shadow-sm"></svg>
+          <p id="roti-caption" class="mt-3 text-sm font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-lg text-center">
+            Each friend gets 1/2 (Fair share!)
+          </p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <h3 class="text-sm font-bold text-slate-700 mb-2"><span id="item-title-bar">1 Chocolate Bar</span> Split for <span id="bar-friends-label">2</span> Friends</h3>
+          <div id="fair-share-bar" class="flex h-16 border-2 border-slate-800 rounded-lg overflow-hidden bg-white my-4"></div>
+          <div class="bg-white border border-slate-200 rounded-lg p-3 text-sm text-slate-700 space-y-2">
+            <div><strong>Class Question:</strong> <span id="warmup-prompt">"If 1 roti is shared fairly among 2 friends, how much does each get?"</span></div>
+            <div class="text-teal-700 font-semibold" id="warmup-rule">Rule: A fraction is only valid when ALL parts are EQUAL in size.</div>
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+            <div class="bg-white border border-slate-200 rounded-lg p-2 text-center">
+              <div class="font-bold text-teal-800">1 Roti &divide; 4</div>
+              <div class="text-slate-600">Each gets <strong>1/4</strong></div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2 text-center">
+              <div class="font-bold text-teal-800">1 Bar &divide; 6</div>
+              <div class="text-slate-600">Each gets <strong>1/6</strong></div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2 text-center">
+              <div class="font-bold text-teal-800">1 Ribbon &divide; 8</div>
+              <div class="text-slate-600">Each gets <strong>1/8</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 2: BASICS & SHADING LAB
+         ========================================== -->
+    <section id="tab-basics" class="tab-panel sheet hidden page-break">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-700 pb-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-teal-800">Tab 2: Basics of Fractions &amp; Shading Lab</h2>
+          <p class="text-sm text-slate-600">Learn the parts of a fraction, compare unit vs. non-unit fractions, and practice shading bars.</p>
+        </div>
+        <span class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full">5&ndash;13 min</span>
+      </div>
+
+      <!-- 1. Interactive Fraction Anatomy Card -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-800">1. Anatomy of a Fraction</h3>
+            <p class="text-xs text-slate-600">Click an example fraction to see its Numerator, Vinculum, Denominator, and visual bar.</p>
+          </div>
+          <div class="no-print flex flex-wrap gap-1.5" id="anatomy-buttons">
+            <button type="button" onclick="setAnatomy(1,2)" class="anat-btn px-3 py-1.5 rounded-lg text-sm font-bold border-2 border-teal-700 bg-teal-700 text-white cursor-pointer">1/2</button>
+            <button type="button" onclick="setAnatomy(1,4)" class="anat-btn px-3 py-1.5 rounded-lg text-sm font-bold border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">1/4</button>
+            <button type="button" onclick="setAnatomy(3,4)" class="anat-btn px-3 py-1.5 rounded-lg text-sm font-bold border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">3/4</button>
+            <button type="button" onclick="setAnatomy(2,5)" class="anat-btn px-3 py-1.5 rounded-lg text-sm font-bold border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">2/5</button>
+            <button type="button" onclick="setAnatomy(1,6)" class="anat-btn px-3 py-1.5 rounded-lg text-sm font-bold border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">1/6</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div class="bg-white border-2 border-teal-200 rounded-xl p-4 flex items-center justify-center gap-5">
+            <div class="flex flex-col items-center">
+              <div id="anat-num" class="text-4xl font-extrabold text-teal-700 border-b-4 border-slate-800 px-5 pb-1 leading-none">1</div>
+              <div id="anat-den" class="text-4xl font-extrabold text-sky-700 px-5 pt-1 leading-none">2</div>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm">
+              <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-600 mr-1.5"></span><strong class="text-teal-800">Numerator (Top):</strong> <span id="anat-num-desc">1 part shaded / taken</span></div>
+              <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-800 mr-1.5"></span><strong class="text-slate-800">Fraction Bar (Vinculum):</strong> Divides top &amp; bottom</div>
+              <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-600 mr-1.5"></span><strong class="text-sky-800">Denominator (Bottom):</strong> <span id="anat-den-desc">2 equal parts in the whole</span></div>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <div class="flex items-center justify-between text-sm font-bold mb-2">
+              <span id="anat-read-text" class="text-slate-800">Read as: "One-half" (Unit Fraction)</span>
+              <span id="anat-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">Unit Fraction</span>
+            </div>
+            <div id="anat-bar" class="bar h-14"></div>
+            <p class="text-xs text-slate-500 mt-2">Every single equal piece in this bar is worth <strong id="anat-unit-worth">1/2</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Unit vs. Non-Unit Fractions Side-by-Side -->
+      <div class="mb-6">
+        <h3 class="text-base font-extrabold text-slate-800 mb-2">2. Unit Fractions vs. Non-Unit Fractions (Side-by-Side)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="unit-vs-nonunit-grid"></div>
+      </div>
+
+      <!-- 3. Interactive 'Shade as per Given Fraction' Activity (8 Challenges) -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-800">3. Interactive "Shade as per Given Fraction" (8 Challenges)</h3>
+            <p class="text-xs text-slate-600">Tap segments to shade the exact target fraction, then click <strong>Check All 8</strong> for instant feedback.</p>
+          </div>
+          <div class="no-print flex gap-2">
+            <button type="button" onclick="checkAllShadingLab()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg cursor-pointer">Check All 8</button>
+            <button type="button" onclick="resetShadingLab()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Reset Lab</button>
+          </div>
+        </div>
+        <div id="shading-lab-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <div id="shading-lab-summary" class="no-print mt-3 text-sm font-bold text-slate-700"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 3: EXPLORE — VIRTUAL FRACTION STRIP WALL
+         ========================================== -->
+    <section id="tab-explore" class="tab-panel sheet hidden page-break">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-700 pb-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-teal-800">Tab 3: Virtual Fraction Strip Wall &amp; Paper Folder</h2>
+          <p class="text-sm text-slate-600">Discover the inverse size rule: <strong>more cuts = smaller equal pieces</strong>.</p>
+        </div>
+        <span class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full">13&ndash;20 min</span>
+      </div>
+
+      <!-- Step-by-Step Digital Paper Folder -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-bold text-slate-800">Digital Paper Folder (1 &rarr; 2 &rarr; 4 &rarr; 8)</h3>
+            <p class="text-xs text-slate-600">Click "Fold / Split Strip" to double the equal parts. Tap any 1 part to shade it.</p>
+          </div>
+          <div class="no-print flex gap-2">
+            <button type="button" onclick="foldStrip()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer">Fold / Split Strip</button>
+            <button type="button" onclick="resetFolder()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg cursor-pointer">Reset (1 Whole)</button>
+          </div>
+        </div>
+        <div id="folder-bar" class="bar h-14"></div>
+        <div class="mt-2 flex flex-wrap justify-between text-xs sm:text-sm font-semibold text-slate-700">
+          <span id="folder-readout">Parts: 1 whole | Shaded: 0/1</span>
+          <span class="text-teal-700">More cuts = Smaller unit pieces!</span>
+        </div>
+      </div>
+
+      <!-- Full Interactive Fraction Strip Wall -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-bold text-slate-800">Interactive Fraction Strip Wall (1 Whole to 1/12)</h3>
+            <p class="text-xs text-slate-600">Click any piece on two rows to compare them side-by-side, or tap a quick-compare prompt below.</p>
+          </div>
+          <button type="button" onclick="clearWallSelection()" class="no-print text-xs font-semibold bg-white border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">Clear Comparison</button>
+        </div>
+
+        <div class="no-print flex flex-wrap gap-2 mb-3">
+          <button type="button" onclick="quickCompare(3, 6)" class="text-xs font-bold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 px-3 py-1.5 rounded-lg cursor-pointer">Compare 1/3 vs 1/6</button>
+          <button type="button" onclick="quickCompare(4, 8)" class="text-xs font-bold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 px-3 py-1.5 rounded-lg cursor-pointer">Compare 1/4 vs 1/8</button>
+          <button type="button" onclick="quickCompare(2, 5)" class="text-xs font-bold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 px-3 py-1.5 rounded-lg cursor-pointer">Compare 1/2 vs 1/5</button>
+          <button type="button" onclick="quickCompare(6, 10)" class="text-xs font-bold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 px-3 py-1.5 rounded-lg cursor-pointer">Compare 1/6 vs 1/10</button>
+          <button type="button" onclick="quickCompare(5, 12)" class="text-xs font-bold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 px-3 py-1.5 rounded-lg cursor-pointer">Compare 1/5 vs 1/12</button>
+        </div>
+
+        <div id="strip-wall" class="space-y-2"></div>
+        <div id="wall-compare-box" class="mt-4 bg-white border-2 border-teal-200 rounded-xl p-3 text-center text-sm sm:text-base font-bold text-slate-700">
+          Tap any piece above (for example, 1/4 and 1/8) to compare their sizes!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 4: ORDERING LAB (ASCENDING & DESCENDING)
+         ========================================== -->
+    <section id="tab-ordering" class="tab-panel sheet hidden page-break">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-700 pb-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-teal-800">Ordering Lab: Ascending &amp; Descending Working Model</h2>
+          <p class="text-sm text-slate-600">See the visual staircase grow or shrink using the inverse denominator rule.</p>
+        </div>
+        <span class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full">Interactive Model</span>
+      </div>
+
+      <!-- 1. Concept Banner -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="bg-teal-50 border-2 border-teal-300 rounded-xl p-4">
+          <div class="text-xs uppercase font-bold text-teal-700 mb-1">Ascending Order (Smallest &rarr; Largest)</div>
+          <div class="text-base font-extrabold text-teal-900 mb-1">Largest denominator first &rarr; Smallest denominator last</div>
+          <div class="text-sm font-bold text-teal-800 bg-white border border-teal-200 rounded-lg px-3 py-2 inline-block">
+            1/12 &lt; 1/8 &lt; 1/6 &lt; 1/4 &lt; 1/2
+          </div>
+        </div>
+        <div class="bg-sky-50 border-2 border-sky-300 rounded-xl p-4">
+          <div class="text-xs uppercase font-bold text-sky-700 mb-1">Descending Order (Largest &rarr; Smallest)</div>
+          <div class="text-base font-extrabold text-sky-900 mb-1">Smallest denominator first &rarr; Largest denominator last</div>
+          <div class="text-sm font-bold text-sky-800 bg-white border border-sky-200 rounded-lg px-3 py-2 inline-block">
+            1/2 &gt; 1/4 &gt; 1/6 &gt; 1/8 &gt; 1/12
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Interactive Visual Staircase Working Model -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 class="font-bold text-slate-800">Live Visual Staircase Working Model</h3>
+            <p class="text-xs text-slate-600">Watch how unit fraction bars form a staircase when sorted by size.</p>
+          </div>
+          <div class="no-print flex flex-wrap gap-2">
+            <button type="button" id="stair-mode-asc" onclick="setStairMode('asc')" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-teal-700 bg-teal-700 text-white cursor-pointer">Ascending</button>
+            <button type="button" id="stair-mode-desc" onclick="setStairMode('desc')" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-sky-300 bg-white text-sky-800 cursor-pointer">Descending</button>
+          </div>
+        </div>
+
+        <div class="no-print flex flex-wrap gap-2 mb-4">
+          <button type="button" onclick="shuffleStaircase()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer">Shuffle Bars</button>
+          <button type="button" onclick="autoSortStaircase('asc')" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer">Auto-Sort Ascending</button>
+          <button type="button" onclick="autoSortStaircase('desc')" class="bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer">Auto-Sort Descending</button>
+          <button type="button" onclick="animateStaircaseStep()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer">Animate Step-by-Step</button>
+        </div>
+
+        <div id="staircase-container" class="space-y-2.5 bg-white border border-slate-200 rounded-xl p-4"></div>
+        <div id="staircase-explanation" class="mt-3 text-xs sm:text-sm font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-3.5 py-2">
+          Click "Shuffle Bars" to mix them up, then use "Animate Step-by-Step" or "Auto-Sort" to see the staircase!
+        </div>
+      </div>
+
+      <!-- 3. Interactive Student Practice (4 Challenges) -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-bold text-slate-800">Interactive Ordering Practice</h3>
+            <p class="text-xs text-slate-600">Tap the fraction cards in the requested order to place them into the slots.</p>
+          </div>
+          <label class="no-print inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-white border border-slate-300 px-3 py-1.5 rounded-lg cursor-pointer">
+            <input type="checkbox" id="toggle-mini-bars" checked onchange="renderOrderingChallenges()" class="accent-teal-700 w-4 h-4" />
+            Show Mini-Bar Previews
+          </label>
+        </div>
+        <div id="ordering-challenges-container" class="space-y-5"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 5: GUIDED PRACTICE — INTERACTIVE WHITEBOARD
+         ========================================== -->
+    <section id="tab-guided" class="tab-panel sheet hidden page-break">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-700 pb-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-teal-800">Tab 5: Guided Practice (Interactive Whiteboard — 6 Prompts)</h2>
+          <p class="text-sm text-slate-600">Solve together on the smartboard. Use <strong>Show Hint / Answer</strong> to guide class discussion.</p>
+        </div>
+        <span class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full">20&ndash;30 min</span>
+      </div>
+
+      <div class="space-y-5">
+        <!-- Prompt 1: Read fraction from shaded bar -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <h3 class="font-bold text-slate-800 mb-2">Prompt 1 (Read): What fraction of this bar is shaded?</h3>
+          <div class="bar h-12 mb-3">
+            <div class="bar-segment shaded-static text-xs">1/5</div>
+            <div class="bar-segment shaded-static text-xs">1/5</div>
+            <div class="bar-segment static"></div>
+            <div class="bar-segment static"></div>
+            <div class="bar-segment static"></div>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button type="button" onclick="checkWb1('2/5')" class="bg-white border-2 border-slate-300 hover:border-teal-600 font-bold px-3.5 py-1.5 rounded-lg cursor-pointer">2/5</button>
+            <button type="button" onclick="checkWb1('1/5')" class="bg-white border-2 border-slate-300 hover:border-teal-600 font-bold px-3.5 py-1.5 rounded-lg cursor-pointer">1/5</button>
+            <button type="button" onclick="checkWb1('2/3')" class="bg-white border-2 border-slate-300 hover:border-teal-600 font-bold px-3.5 py-1.5 rounded-lg cursor-pointer">2/3</button>
+            <button type="button" onclick="toggleHint('wb1-hint')" class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg cursor-pointer">Show Hint / Answer</button>
+            <span id="wb1-fb" class="text-sm font-semibold"></span>
+          </div>
+          <div id="wb1-hint" class="hidden mt-2 text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">
+            <strong>Hint &amp; Answer:</strong> Count shaded parts (2) for the top and total equal parts (5) for the bottom &rarr; <strong>2/5</strong>.
+          </div>
+        </div>
+
+        <!-- Prompt 2: Shade 1/3 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-bold text-slate-800">Prompt 2 (Shade Unit): Shade <span class="text-teal-700">1/3</span> of the rectangle bar</h3>
+            <span id="wb-a-readout" class="text-xs font-bold bg-white border border-slate-200 px-2.5 py-1 rounded">0/3 shaded</span>
+          </div>
+          <div id="wb-a-bar" class="bar h-14"></div>
+          <div class="no-print mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" onclick="checkWbA()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg cursor-pointer">Check</button>
+            <button type="button" onclick="resetWbA()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Reset</button>
+            <button type="button" onclick="toggleHint('wb2-hint')" class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg cursor-pointer">Show Hint / Answer</button>
+            <span id="wb-a-fb" class="text-sm font-semibold"></span>
+          </div>
+          <div id="wb2-hint" class="hidden mt-2 text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">
+            <strong>Hint &amp; Answer:</strong> Numerator is 1, so tap exactly <strong>1</strong> out of the 3 equal segments.
+          </div>
+        </div>
+
+        <!-- Prompt 3: 6-Slice Pizza -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-center gap-5">
+          <svg id="wb-pizza-svg" viewBox="0 0 200 200" class="w-40 h-40 shrink-0 cursor-pointer"></svg>
+          <div class="flex-1 w-full">
+            <h3 class="font-bold text-slate-800 mb-1">Prompt 3 (Pizza): Select a unit fraction of a 6-slice pizza</h3>
+            <p class="text-sm text-slate-600 mb-2">Tap slices directly on the pizza to show <strong>1/6</strong>.</p>
+            <div class="text-sm font-bold text-teal-800 mb-3" id="wb-b-readout">Selected: 0/6</div>
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <button type="button" onclick="checkWbB()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg cursor-pointer">Check</button>
+              <button type="button" onclick="resetWbB()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Reset</button>
+              <button type="button" onclick="toggleHint('wb3-hint')" class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg cursor-pointer">Show Hint / Answer</button>
+              <span id="wb-b-fb" class="text-sm font-semibold"></span>
+            </div>
+            <div id="wb3-hint" class="hidden mt-2 text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">
+              <strong>Hint &amp; Answer:</strong> A unit fraction always means <strong>1 equal slice</strong> &rarr; select 1 slice (<strong>1/6</strong>).
+            </div>
+          </div>
+        </div>
+
+        <!-- Prompt 4: Spot Equal vs. Unequal Parts -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <h3 class="font-bold text-slate-800 mb-3">Prompt 4 (Equal Parts): Which shape truly shows <span class="text-teal-700">1/4</span>?</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
+            <button type="button" onclick="checkWb4('A')" class="bg-white border-2 border-slate-300 hover:border-teal-600 rounded-xl p-3 text-left cursor-pointer">
+              <div class="text-xs font-bold text-slate-500 mb-1.5">Shape A</div>
+              <div class="flex h-12 border-2 border-slate-800 rounded overflow-hidden">
+                <div class="bg-teal-500 border-r border-slate-800" style="width:45%"></div>
+                <div class="bg-white border-r border-slate-800" style="width:15%"></div>
+                <div class="bg-white border-r border-slate-800" style="width:20%"></div>
+                <div class="bg-white" style="width:20%"></div>
+              </div>
+            </button>
+            <button type="button" onclick="checkWb4('B')" class="bg-white border-2 border-slate-300 hover:border-teal-600 rounded-xl p-3 text-left cursor-pointer">
+              <div class="text-xs font-bold text-slate-500 mb-1.5">Shape B</div>
+              <div class="flex h-12 border-2 border-slate-800 rounded overflow-hidden">
+                <div class="bg-teal-500 border-r border-slate-800" style="width:25%"></div>
+                <div class="bg-white border-r border-slate-800" style="width:25%"></div>
+                <div class="bg-white border-r border-slate-800" style="width:25%"></div>
+                <div class="bg-white" style="width:25%"></div>
+              </div>
+            </button>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleHint('wb4-hint')" class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg cursor-pointer">Show Hint / Answer</button>
+            <span id="wb4-fb" class="text-sm font-semibold"></span>
+          </div>
+          <div id="wb4-hint" class="hidden mt-2 text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">
+            <strong>Hint &amp; Answer:</strong> <strong>Shape B</strong>! All 4 parts in Shape B are equal in size. Shape A has uneven parts.
+          </div>
+        </div>
+
+        <!-- Prompt 5: Identify Unit Fractions -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <h3 class="font-bold text-slate-800 mb-2">Prompt 5 (Identify): Which of these is a UNIT fraction?</h3>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button type="button" onclick="checkWb5('3/5')" class="bg-white border-2 border-slate-300 hover:border-teal-600 font-bold px-4 py-1.5 rounded-lg cursor-pointer">3/5</button>
+            <button type="button" onclick="checkWb5('1/9')" class="bg-white border-2 border-slate-300 hover:border-teal-600 font-bold px-4 py-1.5 rounded-lg cursor-pointer">1/9</button>
+            <button type="button" onclick="checkWb5('4/4')" class="bg-white border-2 border-slate-300 hover:border-teal-600 font-bold px-4 py-1.5 rounded-lg cursor-pointer">4/4</button>
+            <button type="button" onclick="checkWb5('2/7')" class="bg-white border-2 border-slate-300 hover:border-teal-600 font-bold px-4 py-1.5 rounded-lg cursor-pointer">2/7</button>
+            <button type="button" onclick="toggleHint('wb5-hint')" class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg cursor-pointer">Show Hint / Answer</button>
+            <span id="wb5-fb" class="text-sm font-semibold"></span>
+          </div>
+          <div id="wb5-hint" class="hidden mt-2 text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">
+            <strong>Hint &amp; Answer:</strong> Look for numerator = 1 &rarr; <strong>1/9</strong>.
+          </div>
+        </div>
+
+        <!-- Prompt 6: Compare 1/5 vs 1/10 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <h3 class="font-bold text-slate-800 mb-3">Prompt 6 (Compare): Compare <span class="text-teal-700">1/5</span> vs. <span class="text-sky-700">1/10</span></h3>
+          <div class="space-y-2 mb-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 font-bold text-teal-700 text-sm">1/5</span>
+              <div class="bar flex-1 h-9" id="wb-c-bar5"></div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="w-10 font-bold text-sky-700 text-sm">1/10</span>
+              <div class="bar flex-1 h-9" id="wb-c-bar10"></div>
+            </div>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-3">
+            <span class="font-bold text-lg">1/5</span>
+            <button type="button" onclick="checkWbC('>')" class="bg-white border-2 border-teal-700 text-teal-800 hover:bg-teal-50 font-extrabold px-4 py-1.5 rounded-lg cursor-pointer">&gt;</button>
+            <button type="button" onclick="checkWbC('<')" class="bg-white border-2 border-teal-700 text-teal-800 hover:bg-teal-50 font-extrabold px-4 py-1.5 rounded-lg cursor-pointer">&lt;</button>
+            <button type="button" onclick="checkWbC('=')" class="bg-white border-2 border-teal-700 text-teal-800 hover:bg-teal-50 font-extrabold px-4 py-1.5 rounded-lg cursor-pointer">=</button>
+            <span class="font-bold text-lg">1/10</span>
+            <button type="button" onclick="toggleHint('wb6-hint')" class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg cursor-pointer">Show Hint / Answer</button>
+            <span id="wb-c-fb" class="text-sm font-semibold"></span>
+          </div>
+          <div id="wb6-hint" class="hidden mt-2 text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">
+            <strong>Hint &amp; Answer:</strong> 1/5 is twice as long as 1/10 &rarr; <strong>1/5 &gt; 1/10</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 6: INDEPENDENT PRACTICE (SHEETS A & B + KEY)
+         ========================================== -->
+    <section id="tab-practice" class="tab-panel sheet hidden page-break">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-700 pb-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-teal-800">Tab 6: Independent Practice (Sheets A &amp; B)</h2>
+          <p class="text-sm text-slate-600">Complete digitally or print for desk work.</p>
+        </div>
+        <div class="no-print flex flex-wrap gap-2">
+          <button type="button" onclick="checkAllPractice()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg cursor-pointer">Check All Answers</button>
+          <button type="button" onclick="resetAllPractice()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Reset</button>
+          <button type="button" onclick="toggleAnswerKey()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer">Show/Hide Teacher Key</button>
+        </div>
+      </div>
+
+      <!-- PRACTICE SHEET A -->
+      <div class="mb-8">
+        <h3 class="text-base font-extrabold text-slate-900 mb-3 bg-slate-100 px-3 py-2 rounded-lg">Practice Sheet A: Foundational</h3>
+
+        <div class="mb-6">
+          <h4 class="font-bold text-sm text-slate-800 mb-2">Part 1: Write the fraction for each shaded bar (8 bars: unit &amp; non-unit)</h4>
+          <div id="sa-part1-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div id="part1-feedback" class="no-print text-sm font-semibold mt-2"></div>
+        </div>
+
+        <div class="mb-6">
+          <h4 class="font-bold text-sm text-slate-800 mb-2">Part 2: Tap to circle ONLY the unit fractions (numerator = 1)</h4>
+          <div id="unit-fraction-pills" class="flex flex-wrap items-center gap-2.5 my-2"></div>
+          <div id="part2-feedback" class="no-print text-sm font-semibold mt-2"></div>
+        </div>
+
+        <div class="mb-6">
+          <h4 class="font-bold text-sm text-slate-800 mb-2">Part 3: Compare using &gt;, &lt;, or =</h4>
+          <ol id="sa-part3-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-sm"></ol>
+          <div id="part3-feedback" class="no-print text-sm font-semibold mt-2"></div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-sm text-slate-800 mb-2">Part 4: Click segments to shade each bar to match the given fraction</h4>
+          <div id="sa-part4-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          <div id="part4-feedback" class="no-print text-sm font-semibold mt-2"></div>
+        </div>
+      </div>
+
+      <!-- PRACTICE SHEET B -->
+      <div class="page-break">
+        <h3 class="text-base font-extrabold text-slate-900 mb-3 bg-slate-100 px-3 py-2 rounded-lg">Practice Sheet B: Challenge &amp; Word Problems (8 Problems)</h3>
+        <div class="space-y-4 text-sm sm:text-base">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p class="font-bold text-slate-800">1. Order from <span class="text-teal-700">smallest to largest</span> (click tiles in order):</p>
+              <button type="button" onclick="resetOrder(1)" class="no-print text-xs bg-white border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-100 cursor-pointer">Clear</button>
+            </div>
+            <div id="order1-bank" class="flex flex-wrap gap-2 mb-2"></div>
+            <div id="order1-result" class="min-h-[42px] bg-white border-2 border-dashed border-slate-300 rounded-lg p-2 flex flex-wrap gap-2 items-center"></div>
+            <div id="order1-fb" class="no-print text-xs sm:text-sm font-semibold mt-1.5"></div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p class="font-bold text-slate-800">2. Order from <span class="text-sky-700">largest to smallest</span> (click tiles in order):</p>
+              <button type="button" onclick="resetOrder(2)" class="no-print text-xs bg-white border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-100 cursor-pointer">Clear</button>
+            </div>
+            <div id="order2-bank" class="flex flex-wrap gap-2 mb-2"></div>
+            <div id="order2-result" class="min-h-[42px] bg-white border-2 border-dashed border-slate-300 rounded-lg p-2 flex flex-wrap gap-2 items-center"></div>
+            <div id="order2-fb" class="no-print text-xs sm:text-sm font-semibold mt-1.5"></div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <p class="font-bold text-slate-800 mb-2">3. Error Analysis: Rohan says 1/8 of a cake is bigger than 1/4 because 8 &gt; 4. Explain why he is wrong.</p>
+            <textarea id="input-error-analysis" rows="2" placeholder="Type your explanation here..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white focus:border-teal-600 focus:outline-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <p class="font-bold text-slate-800 mb-2">4. (Chocolate) A chocolate bar has 5 equal rows. Meera eats 1 row. What unit fraction did she eat?</p>
+              <input id="input-wp1" type="text" placeholder="e.g. 1/5" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white" />
+              <div id="wp1-fb" class="no-print text-xs font-bold mt-1"></div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <p class="font-bold text-slate-800 mb-2">5. (Ribbon) Ribbon X is cut into 6 equal parts, Ribbon Y into 10 equal parts. Which has a longer unit piece?</p>
+              <input id="input-wp2" type="text" placeholder="Ribbon X or Ribbon Y" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white" />
+              <div id="wp2-fb" class="no-print text-xs font-bold mt-1"></div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <p class="font-bold text-slate-800 mb-2">6. (Pizza) A pizza is sliced into 8 equal slices. Aarav eats 1 slice. What fraction of the pizza is LEFT?</p>
+              <input id="input-wp3" type="text" placeholder="e.g. 7/8" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white" />
+              <div id="wp3-fb" class="no-print text-xs font-bold mt-1"></div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <p class="font-bold text-slate-800 mb-2">7. (Water Bottle) Diya fills 1/3 of a bottle. Priya fills 1/5 of an identical bottle. Who has MORE water?</p>
+              <input id="input-wp4" type="text" placeholder="Diya or Priya" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white" />
+              <div id="wp4-fb" class="no-print text-xs font-bold mt-1"></div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p class="font-bold text-slate-800">8. Create Your Own: Click to shade 1 equal part to show <span class="text-teal-700">1/7</span>.</p>
+              <span id="grid7-readout" class="text-xs font-bold bg-white border border-slate-200 px-2.5 py-1 rounded">0/7 shaded</span>
+            </div>
+            <div id="grid7-bar" class="bar h-14"></div>
+            <div id="grid7-fb" class="no-print text-xs font-bold mt-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teacher Answer Key -->
+      <div id="teacher-key" class="hidden mt-6 bg-amber-50 border-2 border-amber-400 rounded-xl p-5">
+        <h3 class="text-base font-extrabold text-amber-900 mb-3">Teacher Answer Key (Basics, Sheet A &amp; Sheet B)</h3>
+        <div class="text-xs sm:text-sm text-amber-950 space-y-2">
+          <p><strong>Tab 2 (Basics Shading Lab):</strong> Shade exact numerator on each bar: 1/3 (1), 1/5 (1), 1/8 (1), 2/4 (2), 3/6 (3), 4/8 (4), 2/3 (2), 5/10 (5).</p>
+          <p><strong>Sheet A — Part 1 (Read Bars):</strong> 1. 1/2 &nbsp;|&nbsp; 2. 1/4 &nbsp;|&nbsp; 3. 1/6 &nbsp;|&nbsp; 4. 1/8 &nbsp;|&nbsp; 5. 2/3 &nbsp;|&nbsp; 6. 3/5 &nbsp;|&nbsp; 7. 3/4 &nbsp;|&nbsp; 8. 5/8</p>
+          <p><strong>Sheet A — Part 2 (Unit Fractions):</strong> 1/5, 1/9, 1/2, 1/12, 1/7, 1/3 (6 unit fractions total; all have numerator = 1).</p>
+          <p><strong>Sheet A — Part 3 (Compare):</strong> 1. &lt; &nbsp;|&nbsp; 2. &gt; &nbsp;|&nbsp; 3. = &nbsp;|&nbsp; 4. &lt; &nbsp;|&nbsp; 5. &gt; &nbsp;|&nbsp; 6. &lt; &nbsp;|&nbsp; 7. &gt; &nbsp;|&nbsp; 8. &lt;</p>
+          <p><strong>Sheet A — Part 4 (Shade Bars):</strong> Shade 1/4 (1), 1/6 (1), 2/5 (2), 3/8 (3).</p>
+          <p><strong>Sheet B:</strong> 1. 1/9, 1/6, 1/3, 1/2 &nbsp;|&nbsp; 2. 1/2, 1/4, 1/5, 1/10 &nbsp;|&nbsp; 3. More equal cuts mean smaller slices, so 1/4 &gt; 1/8 &nbsp;|&nbsp; 4. 1/5 &nbsp;|&nbsp; 5. Ribbon X (1/6 &gt; 1/10) &nbsp;|&nbsp; 6. 7/8 &nbsp;|&nbsp; 7. Diya (1/3 &gt; 1/5) &nbsp;|&nbsp; 8. Shade 1 of the 7 parts.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 7: EXIT TICKET (10 ROTATABLE PROMPTS)
+         ========================================== -->
+    <section id="tab-exit" class="tab-panel sheet hidden page-break">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-teal-700 pb-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-teal-800">Tab 7: Exit Ticket (10 Rotatable Prompts)</h2>
+          <p class="text-sm text-slate-600">Students tap to shade the unshaded bar(s) themselves, then pick the matching answer.</p>
+        </div>
+        <span class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full">40&ndash;45 min</span>
+      </div>
+
+      <!-- Category Filters + Rotation Controls -->
+      <div class="no-print bg-slate-50 border border-slate-200 rounded-xl p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="exit-filter-bar">
+          <span class="text-xs font-bold uppercase text-slate-500 mr-1">Filter:</span>
+          <button type="button" onclick="setExitFilter('all')" data-filter="all" class="exit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-teal-700 bg-teal-700 text-white cursor-pointer">All (10)</button>
+          <button type="button" onclick="setExitFilter('finding')" data-filter="finding" class="exit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">Finding Unit Fractions (5)</button>
+          <button type="button" onclick="setExitFilter('comparing')" data-filter="comparing" class="exit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-slate-300 bg-white text-slate-700 cursor-pointer">Comparing Unit Fractions (5)</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="prevExitTicket()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 cursor-pointer">&larr; Previous</button>
+          <span id="exit-counter" class="text-xs font-bold text-slate-600 px-1">1 / 10</span>
+          <button type="button" onclick="nextExitTicket()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 cursor-pointer">Next &rarr;</button>
+          <button type="button" onclick="randomExitTicket()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 cursor-pointer">Random Ticket</button>
+        </div>
+      </div>
+
+      <!-- Ticket Selector Pills -->
+      <div id="exit-selector-pills" class="no-print flex flex-wrap gap-2 mb-4"></div>
+
+      <div id="exit-ticket-content" class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-5"></div>
+    </section>
+
+  </div>
 
   <script>
-    // ===== CONFIGURATION =====
-    const TOTAL_IMAGES = 10;                  // Total number of images (1 to N)
-    const FILE_EXTS = [".jpg", ".jpeg"];      // Tries .jpg first, then .jpeg
-    const FOLDER_PATH = "./";                 // Use "./images/" if stored in a subfolder
-    // =========================
+    /* ======================================
+       TAB NAVIGATION
+       ====================================== */
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.add("hidden");
+      });
+      const activePanel = document.getElementById("tab-" + tabName);
+      if (activePanel) activePanel.classList.remove("hidden");
 
-    const track = document.getElementById("track");
-    const dotsContainer = document.getElementById("dots");
-    const counter = document.getElementById("counter");
-    const prevBtn = document.getElementById("prevBtn");
-    const nextBtn = document.getElementById("nextBtn");
-    const viewer = document.getElementById("viewer");
-    const fsBtn = document.getElementById("fsBtn");
-    const fsExitBtn = document.getElementById("fsExitBtn");
-
-    let currentIndex = 0;
-    let slides = [];
-    let startX = 0;
-    let currentX = 0;
-    let isDragging = false;
-
-    // ===== FULL SCREEN LOGIC =====
-    function isNativeFullscreen() {
-      return !!(document.fullscreenElement || document.webkitFullscreenElement);
-    }
-
-    function updateFullscreenState(active) {
-      document.body.classList.toggle("is-fullscreen", active);
-    }
-
-    function toggleFullscreen() {
-      const el = document.documentElement;
-      const isPseudoFs = document.body.classList.contains("is-fullscreen");
-
-      if (isNativeFullscreen()) {
-        if (document.exitFullscreen) document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } else if (isPseudoFs) {
-        updateFullscreenState(false);
-      } else {
-        if (el.requestFullscreen) {
-          el.requestFullscreen().then(() => {
-            updateFullscreenState(true);
-          }).catch(() => {
-            // Fallback for browsers blocking native fullscreen
-            updateFullscreenState(true);
-          });
-        } else if (el.webkitRequestFullscreen) {
-          el.webkitRequestFullscreen();
-          updateFullscreenState(true);
-        } else {
-          // iOS Safari fallback: hide bars for maximized view
-          updateFullscreenState(true);
-        }
-      }
-    }
-
-    fsBtn.addEventListener("click", toggleFullscreen);
-    fsExitBtn.addEventListener("click", toggleFullscreen);
-
-    document.addEventListener("fullscreenchange", () => {
-      updateFullscreenState(isNativeFullscreen());
-    });
-    document.addEventListener("webkitfullscreenchange", () => {
-      updateFullscreenState(isNativeFullscreen());
-    });
-
-    // Double-click desktop viewer to toggle fullscreen
-    viewer.addEventListener("dblclick", toggleFullscreen);
-
-    // ===== SLIDESHOW LOGIC =====
-    function loadImageWithFallback(img, slide, index, extAttempt = 0) {
-      const ext = FILE_EXTS[extAttempt];
-      img.src = `${FOLDER_PATH}${index}${ext}`;
-
-      img.onerror = () => {
-        if (extAttempt + 1 < FILE_EXTS.length) {
-          loadImageWithFallback(img, slide, index, extAttempt + 1);
-        } else {
-          const tried = FILE_EXTS.map(e => `${FOLDER_PATH}${index}${e}`).join(" or ");
-          slide.innerHTML = `
-            <div class="error-box">
-              <strong>Image not found</strong><br/><br/>
-              Could not load <code>${tried}</code>.<br/>
-              Check exact file names and casing in GitHub.
-            </div>
-          `;
-        }
-      };
-    }
-
-    function initSlides() {
-      for (let i = 1; i <= TOTAL_IMAGES; i++) {
-        const slide = document.createElement("div");
-        slide.className = "slide";
-
-        const img = document.createElement("img");
-        img.alt = `Image ${i}`;
-        img.loading = i <= 2 ? "eager" : "lazy";
-        loadImageWithFallback(img, slide, i);
-
-        slide.appendChild(img);
-        track.appendChild(slide);
-        slides.push(slide);
-
-        const dot = document.createElement("button");
-        dot.className = "dot";
-        dot.ariaLabel = `Go to image ${i}`;
-        dot.addEventListener("click", () => goToSlide(i - 1));
-        dotsContainer.appendChild(dot);
-      }
-
-      updateUI();
-    }
-
-    function updateUI() {
-      track.style.transform = `translateX(-${currentIndex * 100}%)`;
-      counter.textContent = `${currentIndex + 1} / ${TOTAL_IMAGES}`;
-      prevBtn.disabled = currentIndex === 0;
-      nextBtn.disabled = currentIndex === TOTAL_IMAGES - 1;
-
-      const dots = dotsContainer.querySelectorAll(".dot");
-      dots.forEach((dot, idx) => {
-        dot.classList.toggle("active", idx === currentIndex);
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
       });
     }
 
-    function goToSlide(index) {
-      if (index < 0 || index >= TOTAL_IMAGES) return;
-      currentIndex = index;
-      track.style.transition = "transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1)";
-      updateUI();
+    function toggleHint(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("hidden");
     }
 
-    prevBtn.addEventListener("click", () => goToSlide(currentIndex - 1));
-    nextBtn.addEventListener("click", () => goToSlide(currentIndex + 1));
+    /* ======================================
+       TAB 1: WARM-UP — FAIR SHARE CUTTER
+       ====================================== */
+    let currentScenario = "roti";
+    let currentFriends = 2;
+    let isEqualCut = true;
 
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight") goToSlide(currentIndex + 1);
-      if (e.key === "ArrowLeft") goToSlide(currentIndex - 1);
-      if (e.key === "f" || e.key === "F") toggleFullscreen();
-      if (e.key === "Escape" && document.body.classList.contains("is-fullscreen") && !isNativeFullscreen()) {
-        updateFullscreenState(false);
+    const scenarioLabels = {
+      roti: { circle: "1 Roti / Pizza", bar: "1 Roti Strip", word: "roti" },
+      chocolate: { circle: "1 Chocolate Bar", bar: "1 Chocolate Bar", word: "chocolate bar" },
+      ribbon: { circle: "1 Ribbon", bar: "1 Ribbon", word: "ribbon" }
+    };
+
+    function setScenario(scenario) {
+      currentScenario = scenario;
+      document.querySelectorAll(".scenario-btn").forEach((btn) => {
+        const active = btn.getAttribute("onclick").includes(`'${scenario}'`);
+        btn.className = "scenario-btn px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 cursor-pointer " +
+          (active ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white text-slate-700");
+      });
+      renderFairShare();
+    }
+
+    function setFriends(n) {
+      currentFriends = n;
+      document.querySelectorAll(".friend-btn").forEach((btn) => {
+        const active = Number(btn.textContent.trim()) === n;
+        btn.className = "friend-btn px-3 py-1.5 rounded-lg font-bold text-sm border-2 cursor-pointer " +
+          (active ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white text-slate-700");
+      });
+      renderFairShare();
+    }
+
+    function setCutMode(equal) {
+      isEqualCut = equal;
+      const eqBtn = document.getElementById("btn-equal");
+      const unBtn = document.getElementById("btn-unequal");
+      if (eqBtn && unBtn) {
+        eqBtn.className = "px-3.5 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 cursor-pointer " +
+          (equal ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white text-slate-700");
+        unBtn.className = "px-3.5 py-1.5 rounded-lg font-bold text-xs sm:text-sm border-2 cursor-pointer " +
+          (!equal ? "border-rose-600 bg-rose-600 text-white" : "border-rose-300 bg-white text-rose-700");
       }
-    });
+      renderFairShare();
+    }
 
-    viewer.addEventListener("touchstart", (e) => {
-      startX = e.touches[0].clientX;
-      currentX = startX;
-      isDragging = true;
-      track.style.transition = "none";
-    }, { passive: true });
+    function renderFairShare() {
+      const info = scenarioLabels[currentScenario] || scenarioLabels.roti;
+      const svg = document.getElementById("roti-svg");
+      const bar = document.getElementById("fair-share-bar");
+      if (!svg || !bar) return;
 
-    viewer.addEventListener("touchmove", (e) => {
-      if (!isDragging) return;
-      currentX = e.touches[0].clientX;
-      const diff = currentX - startX;
-      const offsetPercent = (diff / viewer.offsetWidth) * 100;
-      track.style.transform = `translateX(${-(currentIndex * 100) + offsetPercent}%)`;
-    }, { passive: true });
+      document.getElementById("item-title-circle").textContent = info.circle;
+      document.getElementById("item-title-bar").textContent = info.bar;
+      document.getElementById("roti-friends-label").textContent = currentFriends;
+      document.getElementById("bar-friends-label").textContent = currentFriends;
 
-    viewer.addEventListener("touchend", () => {
-      if (!isDragging) return;
-      isDragging = false;
-      const diff = currentX - startX;
-      const threshold = 50;
+      const cx = 110, cy = 110, r = 96;
+      const weights = isEqualCut
+        ? Array(currentFriends).fill(1)
+        : Array.from({ length: currentFriends }, (_, i) => (i === 0 ? 2.4 : 0.7));
+      const total = weights.reduce((a, b) => a + b, 0);
 
-      if (diff < -threshold && currentIndex < TOTAL_IMAGES - 1) {
-        goToSlide(currentIndex + 1);
-      } else if (diff > threshold && currentIndex > 0) {
-        goToSlide(currentIndex - 1);
-      } else {
-        goToSlide(currentIndex);
+      let svgHtml = "";
+      let angle = -Math.PI / 2;
+      weights.forEach((w, idx) => {
+        const slice = (w / total) * Math.PI * 2;
+        const x1 = cx + r * Math.cos(angle);
+        const y1 = cy + r * Math.sin(angle);
+        angle += slice;
+        const x2 = cx + r * Math.cos(angle);
+        const y2 = cy + r * Math.sin(angle);
+        const largeArc = slice > Math.PI ? 1 : 0;
+        const fill = idx === 0 ? (isEqualCut ? "#0f766e" : "#e11d48") : "#f0fdfa";
+        svgHtml += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z" fill="${fill}" stroke="#1e293b" stroke-width="2.5"></path>`;
+      });
+      svg.innerHTML = svgHtml;
+
+      bar.innerHTML = "";
+      weights.forEach((w, idx) => {
+        const seg = document.createElement("div");
+        seg.style.flex = String(w);
+        seg.className = "border-r-2 border-slate-800 last:border-r-0 flex items-center justify-center text-xs font-bold " +
+          (idx === 0 ? (isEqualCut ? "bg-teal-700 text-white" : "bg-rose-600 text-white") : "bg-teal-50 text-teal-900");
+        seg.textContent = isEqualCut ? `1/${currentFriends}` : (idx === 0 ? "Bigger!" : "Small");
+        bar.appendChild(seg);
+      });
+
+      const caption = document.getElementById("roti-caption");
+      caption.textContent = isEqualCut
+        ? `Each friend gets 1/${currentFriends} (Fair share!)`
+        : `NOT fair! Unequal parts cannot be written as 1/${currentFriends}.`;
+      caption.className = isEqualCut
+        ? "mt-3 text-sm font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-lg text-center"
+        : "mt-3 text-sm font-bold text-rose-800 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg text-center";
+
+      document.getElementById("warmup-prompt").textContent =
+        `"If 1 ${info.word} is shared ${isEqualCut ? "fairly" : "unfairly"} among ${currentFriends} friends, how much does each get?"`;
+      document.getElementById("warmup-rule").textContent = isEqualCut
+        ? `Rule: All ${currentFriends} parts are EQUAL, so each part is the unit fraction 1/${currentFriends}.`
+        : "Rule: A fraction is only valid when ALL parts are EQUAL in size.";
+    }
+
+    /* ======================================
+       TAB 2: BASICS & SHADING LAB
+       ====================================== */
+    const readNames = {
+      "1/2": "One-half",
+      "1/4": "One-fourth",
+      "3/4": "Three-fourths",
+      "2/5": "Two-fifths",
+      "1/6": "One-sixth"
+    };
+
+    function setAnatomy(num, den) {
+      document.querySelectorAll(".anat-btn").forEach((btn) => {
+        const active = btn.textContent.trim() === `${num}/${den}`;
+        btn.className = "anat-btn px-3 py-1.5 rounded-lg text-sm font-bold border-2 cursor-pointer " +
+          (active ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white text-slate-700");
+      });
+      document.getElementById("anat-num").textContent = num;
+      document.getElementById("anat-den").textContent = den;
+      document.getElementById("anat-num-desc").textContent = `${num} part${num > 1 ? "s" : ""} shaded / taken`;
+      document.getElementById("anat-den-desc").textContent = `${den} equal parts in the whole`;
+      const isUnit = num === 1;
+      document.getElementById("anat-read-text").textContent = `Read as: "${readNames[`${num}/${den}`] || `${num}/${den}`}"`;
+      const badge = document.getElementById("anat-badge");
+      badge.textContent = isUnit ? "Unit Fraction" : "Non-Unit Fraction";
+      badge.className = "text-xs px-2.5 py-0.5 rounded-full " +
+        (isUnit ? "bg-teal-100 text-teal-800" : "bg-sky-100 text-sky-800");
+      document.getElementById("anat-unit-worth").textContent = `1/${den}`;
+
+      const bar = document.getElementById("anat-bar");
+      bar.innerHTML = "";
+      for (let i = 0; i < den; i++) {
+        const seg = document.createElement("div");
+        seg.className = "bar-segment static" + (i < num ? " shaded-static" : "");
+        if (i < num) seg.textContent = `1/${den}`;
+        bar.appendChild(seg);
       }
-    });
+    }
 
-    viewer.addEventListener("mousedown", (e) => {
-      startX = e.clientX;
-      currentX = startX;
-      isDragging = true;
-      track.style.transition = "none";
-    });
+    function renderUnitVsNonUnit() {
+      const pairs = [
+        { title: "Thirds", unit: [1, 3], nonUnit: [2, 3] },
+        { title: "Fourths", unit: [1, 4], nonUnit: [3, 4] },
+        { title: "Sixths", unit: [1, 6], nonUnit: [4, 6] }
+      ];
+      const grid = document.getElementById("unit-vs-nonunit-grid");
+      grid.innerHTML = "";
+      pairs.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2";
+        card.innerHTML = `<div class="text-sm font-extrabold text-slate-800">${p.title}</div>`;
 
-    window.addEventListener("mousemove", (e) => {
-      if (!isDragging) return;
-      currentX = e.clientX;
-      const diff = currentX - startX;
-      const offsetPercent = (diff / viewer.offsetWidth) * 100;
-      track.style.transform = `translateX(${-(currentIndex * 100) + offsetPercent}%)`;
-    });
+        [["Unit", p.unit, "shaded-static", "text-teal-700"], ["Non-Unit", p.nonUnit, "shaded-alt", "text-sky-700"]].forEach(([lbl, [n, d], cls, txt]) => {
+          const row = document.createElement("div");
+          row.innerHTML = `<div class="flex justify-between text-xs font-bold ${txt} mb-1"><span>${lbl}</span><span>${n}/${d}</span></div>`;
+          const bar = document.createElement("div");
+          bar.className = "bar h-8";
+          for (let i = 0; i < d; i++) {
+            const seg = document.createElement("div");
+            seg.className = "bar-segment static" + (i < n ? " " + cls : "");
+            bar.appendChild(seg);
+          }
+          row.appendChild(bar);
+          card.appendChild(row);
+        });
+        grid.appendChild(card);
+      });
+    }
 
-    window.addEventListener("mouseup", () => {
-      if (!isDragging) return;
-      isDragging = false;
-      const diff = currentX - startX;
-      if (diff < -50 && currentIndex < TOTAL_IMAGES - 1) {
-        goToSlide(currentIndex + 1);
-      } else if (diff > 50 && currentIndex > 0) {
-        goToSlide(currentIndex - 1);
-      } else {
-        goToSlide(currentIndex);
+    const shadingLabItems = [
+      { target: 1, den: 3, state: Array(3).fill(false) },
+      { target: 1, den: 5, state: Array(5).fill(false) },
+      { target: 1, den: 8, state: Array(8).fill(false) },
+      { target: 2, den: 4, state: Array(4).fill(false) },
+      { target: 3, den: 6, state: Array(6).fill(false) },
+      { target: 4, den: 8, state: Array(8).fill(false) },
+      { target: 2, den: 3, state: Array(3).fill(false) },
+      { target: 5, den: 10, state: Array(10).fill(false) }
+    ];
+
+    function renderShadingLab() {
+      const grid = document.getElementById("shading-lab-grid");
+      grid.innerHTML = "";
+      shadingLabItems.forEach((item, idx) => {
+        const count = item.state.filter(Boolean).length;
+        const card = document.createElement("div");
+        card.className = "bg-white border border-slate-200 rounded-xl p-3";
+        card.innerHTML = `
+          <div class="flex justify-between items-center text-sm font-bold mb-2">
+            <span>${idx + 1}. Shade <span class="text-teal-700">${item.target}/${item.den}</span></span>
+            <span class="text-xs text-slate-600">${count}/${item.den} shaded</span>
+          </div>
+        `;
+        const bar = document.createElement("div");
+        bar.className = "bar h-11";
+        for (let i = 0; i < item.den; i++) {
+          const seg = document.createElement("div");
+          seg.className = "bar-segment" + (item.state[i] ? " shaded" : "");
+          seg.textContent = `1/${item.den}`;
+          seg.onclick = () => {
+            item.state[i] = !item.state[i];
+            renderShadingLab();
+          };
+          bar.appendChild(seg);
+        }
+        card.appendChild(bar);
+        const fb = document.createElement("div");
+        fb.id = `sl-fb-${idx}`;
+        fb.className = "no-print text-xs font-bold mt-1.5";
+        card.appendChild(fb);
+        grid.appendChild(card);
+      });
+    }
+
+    function checkAllShadingLab() {
+      let score = 0;
+      shadingLabItems.forEach((item, idx) => {
+        const count = item.state.filter(Boolean).length;
+        const fb = document.getElementById(`sl-fb-${idx}`);
+        if (count === item.target) {
+          score++;
+          fb.textContent = "Correct!";
+          fb.className = "no-print text-xs font-bold mt-1.5 text-teal-700";
+        } else {
+          fb.textContent = `Shade exactly ${item.target} part${item.target > 1 ? "s" : ""} (currently ${count}).`;
+          fb.className = "no-print text-xs font-bold mt-1.5 text-amber-700";
+        }
+      });
+      document.getElementById("shading-lab-summary").textContent = `Shading Lab Score: ${score} / ${shadingLabItems.length}`;
+    }
+
+    function resetShadingLab() {
+      shadingLabItems.forEach((item) => item.state.fill(false));
+      document.getElementById("shading-lab-summary").textContent = "";
+      renderShadingLab();
+    }
+
+    /* ======================================
+       TAB 3: EXPLORE — FOLDER & STRIP WALL
+       ====================================== */
+    let folderDen = 1;
+    let folderShaded = [false];
+
+    function foldStrip() {
+      if (folderDen >= 16) return;
+      folderDen *= 2;
+      folderShaded = Array(folderDen).fill(false);
+      renderFolder();
+    }
+
+    function resetFolder() {
+      folderDen = 1;
+      folderShaded = [false];
+      renderFolder();
+    }
+
+    function renderFolder() {
+      const bar = document.getElementById("folder-bar");
+      bar.innerHTML = "";
+      for (let i = 0; i < folderDen; i++) {
+        const seg = document.createElement("div");
+        seg.className = "bar-segment" + (folderShaded[i] ? " shaded" : "");
+        seg.textContent = folderDen === 1 ? "1" : `1/${folderDen}`;
+        seg.onclick = () => {
+          folderShaded[i] = !folderShaded[i];
+          renderFolder();
+        };
+        bar.appendChild(seg);
       }
-    });
+      const cnt = folderShaded.filter(Boolean).length;
+      document.getElementById("folder-readout").textContent =
+        `Parts: ${folderDen === 1 ? "1 whole" : folderDen + " equal parts"} | Shaded: ${cnt}/${folderDen}`;
+    }
 
-    initSlides();
+    const wallRows = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+    const wallColors = ["#f1f5f9", "#ccfbf1", "#e0f2fe", "#fef3c7", "#fce7f3", "#ede9fe", "#dcfce7", "#ffedd5", "#f3e8ff"];
+    let wallSelected = [];
+
+    function renderWall() {
+      const wrap = document.getElementById("strip-wall");
+      wrap.innerHTML = "";
+      wallRows.forEach((den, rIdx) => {
+        const row = document.createElement("div");
+        row.className = "wall-row";
+        for (let i = 0; i < den; i++) {
+          const cell = document.createElement("div");
+          const isSel = wallSelected.some((s) => s.den === den && s.idx === i);
+          cell.className = "wall-cell" + (isSel ? " selected-strip" : "");
+          cell.style.backgroundColor = isSel ? "" : wallColors[rIdx];
+          cell.textContent = den === 1 ? "1 Whole" : `1/${den}`;
+          cell.onclick = () => selectWallPiece(den, i);
+          row.appendChild(cell);
+        }
+        wrap.appendChild(row);
+      });
+    }
+
+    function selectWallPiece(den, idx) {
+      if (wallSelected.length >= 2) wallSelected = [];
+      wallSelected.push({ den, idx });
+      renderWall();
+      updateWallCompareBox();
+    }
+
+    function quickCompare(d1, d2) {
+      wallSelected = [{ den: d1, idx: 0 }, { den: d2, idx: 0 }];
+      renderWall();
+      updateWallCompareBox();
+    }
+
+    function clearWallSelection() {
+      wallSelected = [];
+      renderWall();
+      document.getElementById("wall-compare-box").textContent =
+        "Tap any piece above (for example, 1/4 and 1/8) to compare their sizes!";
+    }
+
+    function updateWallCompareBox() {
+      const box = document.getElementById("wall-compare-box");
+      if (wallSelected.length === 1) {
+        const a = wallSelected[0].den;
+        box.textContent = `Selected 1/${a}. Now tap a piece on another row to compare!`;
+      } else if (wallSelected.length === 2) {
+        const a = wallSelected[0].den;
+        const b = wallSelected[1].den;
+        if (a === b) box.textContent = `1/${a} = 1/${b} (Same equal size!)`;
+        else if (a < b) box.textContent = `1/${a} > 1/${b}  —  Fewer cuts (${a}) means a BIGGER piece!`;
+        else box.textContent = `1/${a} < 1/${b}  —  More cuts (${a}) means a SMALLER piece!`;
+      }
+    }
+
+    /* ======================================
+       TAB 4: ORDERING LAB (ASC & DESC)
+       ====================================== */
+    let stairDens = [2, 3, 4, 6, 8, 12];
+    let stairMode = "asc";
+    let stairAnimTimer = null;
+
+    function setStairMode(mode) {
+      stairMode = mode;
+      const ascBtn = document.getElementById("stair-mode-asc");
+      const descBtn = document.getElementById("stair-mode-desc");
+      ascBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border-2 cursor-pointer " +
+        (mode === "asc" ? "border-teal-700 bg-teal-700 text-white" : "border-teal-300 bg-white text-teal-800");
+      descBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border-2 cursor-pointer " +
+        (mode === "desc" ? "border-sky-700 bg-sky-700 text-white" : "border-sky-300 bg-white text-sky-800");
+      autoSortStaircase(mode);
+    }
+
+    function renderStaircase() {
+      const container = document.getElementById("staircase-container");
+      container.innerHTML = "";
+      stairDens.forEach((den) => {
+        const widthPct = Math.max(8, (1 / den) * 100);
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-3";
+        row.innerHTML = `
+          <span class="w-12 text-xs sm:text-sm font-extrabold text-slate-800">1/${den}</span>
+          <div class="flex-1 bg-slate-100 rounded-md h-8 overflow-hidden border border-slate-300">
+            <div class="h-full flex items-center justify-end pr-2 text-xs font-bold text-white transition-all duration-300 ${stairMode === 'asc' ? 'bg-teal-700' : 'bg-sky-700'}" style="width:${widthPct}%">
+              ${den <= 6 ? `1/${den}` : ""}
+            </div>
+          </div>
+          <span class="w-14 text-right text-[11px] font-semibold text-slate-500">den = ${den}</span>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function shuffleStaircase() {
+      if (stairAnimTimer) clearInterval(stairAnimTimer);
+      for (let i = stairDens.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [stairDens[i], stairDens[j]] = [stairDens[j], stairDens[i]];
+      }
+      renderStaircase();
+      document.getElementById("staircase-explanation").textContent =
+        "Bars are shuffled! Click Auto-Sort or Animate Step-by-Step to organize them.";
+    }
+
+    function autoSortStaircase(mode) {
+      if (stairAnimTimer) clearInterval(stairAnimTimer);
+      stairMode = mode;
+      stairDens.sort((a, b) => (mode === "asc" ? b - a : a - b));
+      renderStaircase();
+      document.getElementById("staircase-explanation").textContent =
+        mode === "asc"
+          ? "Sorted Ascending (Smallest -> Largest): 1/12 < 1/8 < 1/6 < 1/4 < 1/3 < 1/2"
+          : "Sorted Descending (Largest -> Smallest): 1/2 > 1/3 > 1/4 > 1/6 > 1/8 > 1/12";
+    }
+
+    function animateStaircaseStep() {
+      if (stairAnimTimer) clearInterval(stairAnimTimer);
+      const target = [...stairDens].sort((a, b) => (stairMode === "asc" ? b - a : a - b));
+      let idx = 0;
+      stairAnimTimer = setInterval(() => {
+        if (idx >= target.length) {
+          clearInterval(stairAnimTimer);
+          document.getElementById("staircase-explanation").textContent =
+            stairMode === "asc" ? "Animation complete! Ascending order built." : "Animation complete! Descending order built.";
+          return;
+        }
+        const val = target[idx];
+        const curPos = stairDens.indexOf(val);
+        [stairDens[idx], stairDens[curPos]] = [stairDens[curPos], stairDens[idx]];
+        renderStaircase();
+        idx++;
+      }, 450);
+    }
+
+    const orderingChallenges = [
+      { id: 0, dir: "asc", label: "Challenge 1: Ascending (Smallest -> Largest)", items: [2, 6, 3, 9], picked: [] },
+      { id: 1, dir: "desc", label: "Challenge 2: Descending (Largest -> Smallest)", items: [8, 2, 10, 4], picked: [] },
+      { id: 2, dir: "asc", label: "Challenge 3: Ascending (Smallest -> Largest)", items: [4, 12, 5, 2], picked: [] },
+      { id: 3, dir: "desc", label: "Challenge 4: Descending (Largest -> Smallest)", items: [6, 3, 12, 5], picked: [] }
+    ];
+
+    function renderOrderingChallenges() {
+      const wrap = document.getElementById("ordering-challenges-container");
+      const showBars = document.getElementById("toggle-mini-bars")?.checked ?? true;
+      wrap.innerHTML = "";
+      orderingChallenges.forEach((ch, cIdx) => {
+        const card = document.createElement("div");
+        card.className = "bg-white border border-slate-200 rounded-xl p-4";
+        card.innerHTML = `
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <span class="font-bold text-sm text-slate-800">${ch.label}</span>
+            <button type="button" onclick="resetOrderingChallenge(${cIdx})" class="no-print text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-200 cursor-pointer">Clear</button>
+          </div>
+        `;
+        const bank = document.createElement("div");
+        bank.className = "flex flex-wrap gap-2 mb-3";
+        ch.items.forEach((den) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "order-tile flex-col gap-1";
+          btn.disabled = ch.picked.includes(den);
+          btn.innerHTML = `<span>1/${den}</span>` +
+            (showBars ? `<span class="w-12 h-2 bg-slate-200 rounded overflow-hidden block"><span class="block h-full bg-teal-600" style="width:${(1 / den) * 100}%"></span></span>` : "");
+          btn.onclick = () => {
+            ch.picked.push(den);
+            renderOrderingChallenges();
+          };
+          bank.appendChild(btn);
+        });
+        card.appendChild(bank);
+
+        const slots = document.createElement("div");
+        slots.className = "min-h-[42px] bg-slate-50 border-2 border-dashed border-slate-300 rounded-lg p-2 flex flex-wrap items-center gap-2";
+        if (ch.picked.length === 0) {
+          slots.innerHTML = `<span class="text-xs text-slate-400">Tap fractions above in order...</span>`;
+        } else {
+          ch.picked.forEach((den, idx) => {
+            const chip = document.createElement("span");
+            chip.className = "px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-bold";
+            chip.textContent = `1/${den}`;
+            slots.appendChild(chip);
+            if (idx < ch.picked.length - 1) {
+              const sym = document.createElement("span");
+              sym.className = "font-bold text-slate-500 text-xs";
+              sym.textContent = ch.dir === "asc" ? "<" : ">";
+              slots.appendChild(sym);
+            }
+          });
+        }
+        card.appendChild(slots);
+
+        if (ch.picked.length === ch.items.length) {
+          const correct = [...ch.items].sort((a, b) => (ch.dir === "asc" ? b - a : a - b));
+          const isOk = ch.picked.every((v, i) => v === correct[i]);
+          const fb = document.createElement("div");
+          fb.className = "mt-2 text-xs font-bold " + (isOk ? "text-teal-700" : "text-rose-700");
+          fb.textContent = isOk
+            ? "Spot on! Correct order."
+            : `Not quite. Try: ${correct.map((d) => `1/${d}`).join(ch.dir === "asc" ? " < " : " > ")}`;
+          card.appendChild(fb);
+        }
+        wrap.appendChild(card);
+      });
+    }
+
+    function resetOrderingChallenge(idx) {
+      orderingChallenges[idx].picked = [];
+      renderOrderingChallenges();
+    }
+
+    /* ======================================
+       TAB 5: GUIDED WHITEBOARD
+       ====================================== */
+    function checkWb1(val) {
+      const fb = document.getElementById("wb1-fb");
+      fb.textContent = val === "2/5" ? "Correct! 2 out of 5 equal parts are shaded." : "Try again — count shaded parts over total parts.";
+      fb.className = "text-sm font-semibold " + (val === "2/5" ? "text-teal-700" : "text-amber-700");
+    }
+
+    let wbAState = [false, false, false];
+    function renderWbA() {
+      const bar = document.getElementById("wb-a-bar");
+      bar.innerHTML = "";
+      wbAState.forEach((on, i) => {
+        const seg = document.createElement("div");
+        seg.className = "bar-segment" + (on ? " shaded" : "");
+        seg.textContent = "1/3";
+        seg.onclick = () => {
+          wbAState[i] = !wbAState[i];
+          renderWbA();
+        };
+        bar.appendChild(seg);
+      });
+      document.getElementById("wb-a-readout").textContent = `${wbAState.filter(Boolean).length}/3 shaded`;
+    }
+    function checkWbA() {
+      const cnt = wbAState.filter(Boolean).length;
+      const fb = document.getElementById("wb-a-fb");
+      fb.textContent = cnt === 1 ? "Correct! 1/3 is shaded." : `Currently ${cnt}/3 shaded. Tap to shade exactly 1 part.`;
+      fb.className = "text-sm font-semibold " + (cnt === 1 ? "text-teal-700" : "text-amber-700");
+    }
+    function resetWbA() {
+      wbAState = [false, false, false];
+      document.getElementById("wb-a-fb").textContent = "";
+      renderWbA();
+    }
+
+    let wbPizzaState = Array(6).fill(false);
+    function renderWbPizza() {
+      const svg = document.getElementById("wb-pizza-svg");
+      const cx = 100, cy = 100, r = 88;
+      svg.innerHTML = "";
+      for (let i = 0; i < 6; i++) {
+        const a1 = -Math.PI / 2 + (i * Math.PI * 2) / 6;
+        const a2 = -Math.PI / 2 + ((i + 1) * Math.PI * 2) / 6;
+        const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`);
+        path.setAttribute("fill", wbPizzaState[i] ? "#0f766e" : "#fef3c7");
+        path.setAttribute("stroke", "#1e293b");
+        path.setAttribute("stroke-width", "2.5");
+        path.onclick = () => {
+          wbPizzaState[i] = !wbPizzaState[i];
+          renderWbPizza();
+        };
+        svg.appendChild(path);
+      }
+      document.getElementById("wb-b-readout").textContent = `Selected: ${wbPizzaState.filter(Boolean).length}/6`;
+    }
+    function checkWbB() {
+      const cnt = wbPizzaState.filter(Boolean).length;
+      const fb = document.getElementById("wb-b-fb");
+      fb.textContent = cnt === 1 ? "Correct! 1 slice out of 6 is 1/6." : `Selected ${cnt} slices. Select exactly 1 slice for 1/6.`;
+      fb.className = "text-sm font-semibold " + (cnt === 1 ? "text-teal-700" : "text-amber-700");
+    }
+    function resetWbB() {
+      wbPizzaState = Array(6).fill(false);
+      document.getElementById("wb-b-fb").textContent = "";
+      renderWbPizza();
+    }
+
+    function checkWb4(choice) {
+      const fb = document.getElementById("wb4-fb");
+      fb.textContent = choice === "B" ? "Correct! Shape B has 4 EQUAL parts." : "Look closely — Shape A has unequal parts.";
+      fb.className = "text-sm font-semibold " + (choice === "B" ? "text-teal-700" : "text-rose-700");
+    }
+
+    function checkWb5(choice) {
+      const fb = document.getElementById("wb5-fb");
+      fb.textContent = choice === "1/9" ? "Correct! 1/9 has numerator 1." : "Not a unit fraction — look for numerator = 1.";
+      fb.className = "text-sm font-semibold " + (choice === "1/9" ? "text-teal-700" : "text-amber-700");
+    }
+
+    function renderWbC() {
+      const b5 = document.getElementById("wb-c-bar5");
+      const b10 = document.getElementById("wb-c-bar10");
+      b5.innerHTML = "";
+      b10.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const s = document.createElement("div");
+        s.className = "bar-segment static" + (i === 0 ? " shaded-static" : "");
+        b5.appendChild(s);
+      }
+      for (let i = 0; i < 10; i++) {
+        const s = document.createElement("div");
+        s.className = "bar-segment static" + (i === 0 ? " shaded-alt" : "");
+        b10.appendChild(s);
+      }
+    }
+    function checkWbC(sym) {
+      const fb = document.getElementById("wb-c-fb");
+      fb.textContent = sym === ">" ? "Correct! 1/5 > 1/10." : "Compare the shaded lengths above and try again.";
+      fb.className = "text-sm font-semibold " + (sym === ">" ? "text-teal-700" : "text-amber-700");
+    }
+
+    /* ======================================
+       TAB 6: PRACTICE SHEETS A & B
+       ====================================== */
+    const saPart1Data = [
+      { n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 6 }, { n: 1, d: 8 },
+      { n: 2, d: 3 }, { n: 3, d: 5 }, { n: 3, d: 4 }, { n: 5, d: 8 }
+    ];
+    function renderSaPart1() {
+      const grid = document.getElementById("sa-part1-grid");
+      grid.innerHTML = "";
+      saPart1Data.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-slate-50 border border-slate-200 rounded-xl p-3";
+        const bar = document.createElement("div");
+        bar.className = "bar h-9 mb-2";
+        for (let i = 0; i < item.d; i++) {
+          const seg = document.createElement("div");
+          seg.className = "bar-segment static" + (i < item.n ? " shaded-static" : "");
+          bar.appendChild(seg);
+        }
+        card.innerHTML = `<div class="text-xs font-bold text-slate-600 mb-1">${idx + 1}.</div>`;
+        card.appendChild(bar);
+        const inp = document.createElement("input");
+        inp.id = `sa-p1-${idx}`;
+        inp.type = "text";
+        inp.placeholder = "e.g. 1/2";
+        inp.className = "w-full border border-slate-300 rounded-lg px-2 py-1 text-sm bg-white";
+        card.appendChild(inp);
+        grid.appendChild(card);
+      });
+    }
+
+    const pillFractions = [
+      [1, 5], [2, 5], [1, 9], [3, 4], [1, 2], [7, 8],
+      [1, 12], [2, 3], [1, 7], [4, 6], [1, 3], [5, 10]
+    ];
+    let pillSelected = Array(pillFractions.length).fill(false);
+
+    function renderPills() {
+      const wrap = document.getElementById("unit-fraction-pills");
+      wrap.innerHTML = "";
+      pillFractions.forEach(([n, d], idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fraction-pill" + (pillSelected[idx] ? " circled" : "");
+        btn.innerHTML = `<span class="num">${n}</span><span class="den">${d}</span>`;
+        btn.onclick = () => {
+          pillSelected[idx] = !pillSelected[idx];
+          renderPills();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    const saPart3Data = [
+      ["1/4", "1/2", "<"], ["1/6", "1/8", ">"], ["1/3", "1/3", "="], ["1/10", "1/5", "<"],
+      ["1/2", "1/7", ">"], ["1/9", "1/4", "<"], ["1/5", "1/12", ">"], ["1/8", "1/3", "<"]
+    ];
+    function renderSaPart3() {
+      const grid = document.getElementById("sa-part3-grid");
+      grid.innerHTML = "";
+      saPart3Data.forEach(([a, b], idx) => {
+        const li = document.createElement("li");
+        li.className = "bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2 font-bold";
+        li.innerHTML = `<span>${idx + 1}. ${a}</span>
+          <select id="sa-p3-${idx}" class="border border-slate-300 rounded px-2 py-1 bg-white">
+            <option value="">?</option>
+            <option value=">">&gt;</option>
+            <option value="<">&lt;</option>
+            <option value="=">=</option>
+          </select>
+          <span>${b}</span>`;
+        grid.appendChild(li);
+      });
+    }
+
+    const saPart4Data = [
+      { n: 1, d: 4, state: Array(4).fill(false) },
+      { n: 1, d: 6, state: Array(6).fill(false) },
+      { n: 2, d: 5, state: Array(5).fill(false) },
+      { n: 3, d: 8, state: Array(8).fill(false) }
+    ];
+    function renderSaPart4() {
+      const grid = document.getElementById("sa-part4-grid");
+      grid.innerHTML = "";
+      saPart4Data.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-slate-50 border border-slate-200 rounded-xl p-3";
+        card.innerHTML = `<div class="flex justify-between text-xs font-bold mb-1.5"><span>${idx + 1}. Shade <strong class="text-teal-700">${item.n}/${item.d}</strong></span><span>${item.state.filter(Boolean).length}/${item.d}</span></div>`;
+        const bar = document.createElement("div");
+        bar.className = "bar h-10";
+        for (let i = 0; i < item.d; i++) {
+          const seg = document.createElement("div");
+          seg.className = "bar-segment" + (item.state[i] ? " shaded" : "");
+          seg.textContent = `1/${item.d}`;
+          seg.onclick = () => {
+            item.state[i] = !item.state[i];
+            renderSaPart4();
+          };
+          bar.appendChild(seg);
+        }
+        card.appendChild(bar);
+        grid.appendChild(card);
+      });
+    }
+
+    const orderData = {
+      1: { items: [3, 9, 2, 6], dir: "asc", picked: [] },
+      2: { items: [4, 10, 2, 5], dir: "desc", picked: [] }
+    };
+    function renderOrder(num) {
+      const o = orderData[num];
+      const bank = document.getElementById(`order${num}-bank`);
+      const res = document.getElementById(`order${num}-result`);
+      bank.innerHTML = "";
+      res.innerHTML = "";
+      o.items.forEach((den) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "order-tile";
+        btn.textContent = `1/${den}`;
+        btn.disabled = o.picked.includes(den);
+        btn.onclick = () => {
+          o.picked.push(den);
+          renderOrder(num);
+        };
+        bank.appendChild(btn);
+      });
+      o.picked.forEach((den, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-bold";
+        chip.textContent = `1/${den}`;
+        res.appendChild(chip);
+        if (idx < o.picked.length - 1) {
+          const sep = document.createElement("span");
+          sep.className = "text-xs font-bold text-slate-500";
+          sep.textContent = o.dir === "asc" ? "<" : ">";
+          res.appendChild(sep);
+        }
+      });
+    }
+    function resetOrder(num) {
+      orderData[num].picked = [];
+      document.getElementById(`order${num}-fb`).textContent = "";
+      renderOrder(num);
+    }
+
+    let grid7State = Array(7).fill(false);
+    function renderGrid7() {
+      const bar = document.getElementById("grid7-bar");
+      bar.innerHTML = "";
+      grid7State.forEach((on, i) => {
+        const seg = document.createElement("div");
+        seg.className = "bar-segment" + (on ? " shaded" : "");
+        seg.textContent = "1/7";
+        seg.onclick = () => {
+          grid7State[i] = !grid7State[i];
+          renderGrid7();
+        };
+        bar.appendChild(seg);
+      });
+      document.getElementById("grid7-readout").textContent = `${grid7State.filter(Boolean).length}/7 shaded`;
+    }
+
+    function checkAllPractice() {
+      let p1 = 0;
+      saPart1Data.forEach((it, idx) => {
+        if ((document.getElementById(`sa-p1-${idx}`).value || "").trim() === `${it.n}/${it.d}`) p1++;
+      });
+      document.getElementById("part1-feedback").textContent = `Part 1 Score: ${p1}/${saPart1Data.length}`;
+
+      let p2ok = true;
+      pillFractions.forEach(([n], idx) => {
+        if ((n === 1) !== pillSelected[idx]) p2ok = false;
+      });
+      document.getElementById("part2-feedback").textContent = p2ok
+        ? "Part 2: All 6 unit fractions circled!"
+        : "Part 2: Circle ONLY fractions with numerator 1 (1/5, 1/9, 1/2, 1/12, 1/7, 1/3).";
+
+      let p3 = 0;
+      saPart3Data.forEach(([, , ans], idx) => {
+        if (document.getElementById(`sa-p3-${idx}`).value === ans) p3++;
+      });
+      document.getElementById("part3-feedback").textContent = `Part 3 Score: ${p3}/${saPart3Data.length}`;
+
+      let p4 = 0;
+      saPart4Data.forEach((it) => {
+        if (it.state.filter(Boolean).length === it.n) p4++;
+      });
+      document.getElementById("part4-feedback").textContent = `Part 4 Score: ${p4}/${saPart4Data.length}`;
+
+      [1, 2].forEach((num) => {
+        const o = orderData[num];
+        const corr = [...o.items].sort((a, b) => (o.dir === "asc" ? b - a : a - b));
+        const ok = o.picked.length === corr.length && o.picked.every((v, i) => v === corr[i]);
+        document.getElementById(`order${num}-fb`).textContent = ok
+          ? "Correct order!"
+          : `Expected: ${corr.map((d) => `1/${d}`).join(o.dir === "asc" ? " < " : " > ")}`;
+      });
+
+      document.getElementById("wp1-fb").textContent =
+        document.getElementById("input-wp1").value.trim() === "1/5" ? "Correct!" : "Answer: 1/5";
+      document.getElementById("wp2-fb").textContent =
+        document.getElementById("input-wp2").value.toLowerCase().includes("x") ? "Correct!" : "Answer: Ribbon X";
+      document.getElementById("wp3-fb").textContent =
+        document.getElementById("input-wp3").value.trim() === "7/8" ? "Correct!" : "Answer: 7/8";
+      document.getElementById("wp4-fb").textContent =
+        document.getElementById("input-wp4").value.toLowerCase().includes("diya") ? "Correct!" : "Answer: Diya";
+      document.getElementById("grid7-fb").textContent =
+        grid7State.filter(Boolean).length === 1 ? "Correct! 1/7 shaded." : "Shade exactly 1 part for 1/7.";
+    }
+
+    function resetAllPractice() {
+      saPart1Data.forEach((_, idx) => { document.getElementById(`sa-p1-${idx}`).value = ""; });
+      pillSelected = Array(pillFractions.length).fill(false);
+      renderPills();
+      saPart3Data.forEach((_, idx) => { document.getElementById(`sa-p3-${idx}`).value = ""; });
+      saPart4Data.forEach((it) => it.state.fill(false));
+      renderSaPart4();
+      resetOrder(1);
+      resetOrder(2);
+      grid7State = Array(7).fill(false);
+      renderGrid7();
+      ["input-error-analysis", "input-wp1", "input-wp2", "input-wp3", "input-wp4"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      ["part1-feedback", "part2-feedback", "part3-feedback", "part4-feedback", "wp1-fb", "wp2-fb", "wp3-fb", "wp4-fb", "grid7-fb"].forEach((id) => {
+        document.getElementById(id).textContent = "";
+      });
+    }
+
+    function toggleAnswerKey() {
+      document.getElementById("teacher-key").classList.toggle("hidden");
+    }
+
+    /* ======================================
+       TAB 7: EXIT TICKETS (10 UNSHADED, TAP-TO-SHADE)
+       ====================================== */
+    const exitTickets = [
+      {
+        id: "F1",
+        label: "F1: Find 1/3",
+        category: "finding",
+        title: "Tap the bar to shade 1 equal part, then pick the unit fraction shown.",
+        bars: [{ label: "Tap to shade (3 equal parts)", den: 3, color: "shaded" }],
+        options: ["1/2", "1/3", "1/4"],
+        correct: 1,
+        success: "Correct! 1 out of 3 equal parts is shaded, so the unit fraction is 1/3."
+      },
+      {
+        id: "F2",
+        label: "F2: Find 1/5",
+        category: "finding",
+        title: "A chocolate bar has 5 equal pieces. Tap to shade 1 piece you eat. What unit fraction is that?",
+        bars: [{ label: "Chocolate bar (tap 1 piece)", den: 5, color: "shaded" }],
+        options: ["1/5", "1/4", "2/5"],
+        correct: 0,
+        success: "Correct! 1 equal piece out of 5 total equal pieces is 1/5."
+      },
+      {
+        id: "F3",
+        label: "F3: Find 1/6",
+        category: "finding",
+        title: "Tap the bar to shade 1 part, then choose the unit fraction shown.",
+        bars: [{ label: "Tap 1 part (6 equal parts)", den: 6, color: "shaded" }],
+        options: ["1/8", "1/6", "1/3"],
+        correct: 1,
+        success: "Correct! Each single piece of a 6-part whole is the unit fraction 1/6."
+      },
+      {
+        id: "F4",
+        label: "F4: Find 1/8",
+        category: "finding",
+        title: "Tap 1 slice of the 8-part strip, then pick the matching unit fraction.",
+        bars: [{ label: "Strip of 8 equal parts (tap 1)", den: 8, color: "shaded" }],
+        options: ["1/6", "1/10", "1/8"],
+        correct: 2,
+        success: "Correct! 1 out of 8 equal parts is 1/8."
+      },
+      {
+        id: "F5",
+        label: "F5: Unit or Not?",
+        category: "finding",
+        title: "Tap to shade a unit fraction on the bar, then pick which fraction is a UNIT fraction (numerator = 1).",
+        bars: [{ label: "Tap to shade (4 equal parts)", den: 4, color: "shaded" }],
+        options: ["3/4", "1/4", "2/4"],
+        correct: 1,
+        success: "Correct! A unit fraction always has 1 as its numerator (1/4)."
+      },
+      {
+        id: "C1",
+        label: "C1: 1/3 vs 1/6",
+        category: "comparing",
+        title: "Tap 1 piece on each bar to compare. Which unit fraction is LARGER: 1/3 or 1/6?",
+        bars: [
+          { label: "Bar A: Thirds (tap 1)", den: 3, color: "shaded" },
+          { label: "Bar B: Sixths (tap 1)", den: 6, color: "shaded-alt" }
+        ],
+        options: ["1/3 is larger", "1/6 is larger", "They are equal"],
+        correct: 0,
+        success: "Correct! Fewer equal cuts mean bigger pieces, so 1/3 > 1/6."
+      },
+      {
+        id: "C2",
+        label: "C2: 1/4 vs 1/8",
+        category: "comparing",
+        title: "Tap 1 piece on each strip to compare 1/4 and 1/8. Which one gives a BIGGER share?",
+        bars: [
+          { label: "1/4 strip (tap 1)", den: 4, color: "shaded" },
+          { label: "1/8 strip (tap 1)", den: 8, color: "shaded-alt" }
+        ],
+        options: ["1/8 > 1/4", "1/4 > 1/8", "1/4 = 1/8"],
+        correct: 1,
+        success: "Correct! 1/4 is twice as large as 1/8, so 1/4 > 1/8."
+      },
+      {
+        id: "C3",
+        label: "C3: 1/5 vs 1/2",
+        category: "comparing",
+        title: "Tap 1 piece on each strip to compare. Which unit fraction is SMALLER: 1/5 or 1/2?",
+        bars: [
+          { label: "1/5 strip (tap 1)", den: 5, color: "shaded" },
+          { label: "1/2 strip (tap 1)", den: 2, color: "shaded-alt" }
+        ],
+        options: ["1/5 is smaller", "1/2 is smaller", "They are equal"],
+        correct: 0,
+        success: "Correct! Sharing among 5 friends gives smaller pieces than sharing among 2, so 1/5 < 1/2."
+      },
+      {
+        id: "C4",
+        label: "C4: 1/10 vs 1/6",
+        category: "comparing",
+        title: "Tap 1 piece on each bar to compare. Which symbol belongs between 1/10 ___ 1/6?",
+        bars: [
+          { label: "Tenths (tap 1)", den: 10, color: "shaded" },
+          { label: "Sixths (tap 1)", den: 6, color: "shaded-alt" }
+        ],
+        options: [">", "<", "="],
+        correct: 1,
+        success: "Correct! 1/10 < 1/6 because a larger denominator means smaller equal parts."
+      },
+      {
+        id: "C5",
+        label: "C5: 1/4 vs 1/4",
+        category: "comparing",
+        title: "Tap 1 piece on each cake bar. Which symbol compares 1/4 ___ 1/4?",
+        bars: [
+          { label: "Cake A (tap 1)", den: 4, color: "shaded" },
+          { label: "Cake B (tap 1)", den: 4, color: "shaded-alt" }
+        ],
+        options: [">", "<", "="],
+        correct: 2,
+        success: "Correct! Both wholes are the same size and both show 1/4, so 1/4 = 1/4."
+      }
+    ];
+
+    let activeExitFilter = "all";
+    let activeExitIdx = 0;
+    let exitBarA = [];
+    let exitBarB = [];
+
+    function getFilteredExitTickets() {
+      return exitTickets
+        .map((t, idx) => ({ t, idx }))
+        .filter((item) => activeExitFilter === "all" || item.t.category === activeExitFilter);
+    }
+
+    function setExitFilter(filter) {
+      activeExitFilter = filter;
+      document.querySelectorAll(".exit-filter-btn").forEach((btn) => {
+        const isActive = btn.dataset.filter === filter;
+        btn.className = "exit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 cursor-pointer " +
+          (isActive ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white text-slate-700");
+      });
+      const list = getFilteredExitTickets();
+      if (list.length > 0) selectExitTicket(list[0].idx);
+    }
+
+    function updateExitCounter() {
+      const list = getFilteredExitTickets();
+      const pos = Math.max(0, list.findIndex((item) => item.idx === activeExitIdx));
+      document.getElementById("exit-counter").textContent = `${pos + 1} / ${list.length}`;
+    }
+
+    function renderExitSelectorPills() {
+      const wrap = document.getElementById("exit-selector-pills");
+      wrap.innerHTML = "";
+      getFilteredExitTickets().forEach(({ t, idx }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = idx === activeExitIdx;
+        btn.className = "exit-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border-2 cursor-pointer " +
+          (isActive
+            ? "border-teal-700 bg-teal-700 text-white"
+            : (t.category === "finding"
+              ? "border-teal-200 bg-teal-50 text-teal-900 hover:border-teal-500"
+              : "border-sky-200 bg-sky-50 text-sky-900 hover:border-sky-500"));
+        btn.textContent = t.label;
+        btn.onclick = () => selectExitTicket(idx);
+        wrap.appendChild(btn);
+      });
+    }
+
+    function prevExitTicket() {
+      const list = getFilteredExitTickets();
+      const pos = list.findIndex((item) => item.idx === activeExitIdx);
+      selectExitTicket(list[(pos - 1 + list.length) % list.length].idx);
+    }
+
+    function nextExitTicket() {
+      const list = getFilteredExitTickets();
+      const pos = list.findIndex((item) => item.idx === activeExitIdx);
+      selectExitTicket(list[(pos + 1) % list.length].idx);
+    }
+
+    function randomExitTicket() {
+      const list = getFilteredExitTickets();
+      if (list.length <= 1) return;
+      let pick;
+      do {
+        pick = list[Math.floor(Math.random() * list.length)].idx;
+      } while (pick === activeExitIdx);
+      selectExitTicket(pick);
+    }
+
+    function selectExitTicket(idx) {
+      activeExitIdx = idx;
+      const t = exitTickets[idx];
+      exitBarA = Array(t.bars[0].den).fill(false);
+      exitBarB = t.bars[1] ? Array(t.bars[1].den).fill(false) : [];
+      renderExitSelectorPills();
+      updateExitCounter();
+      renderExitTicket();
+    }
+
+    function renderExitTicket() {
+      const t = exitTickets[activeExitIdx];
+      const box = document.getElementById("exit-ticket-content");
+      const badgeCls = t.category === "finding"
+        ? "bg-teal-100 text-teal-800 border-teal-300"
+        : "bg-sky-100 text-sky-800 border-sky-300";
+      const badgeText = t.category === "finding" ? "Finding Unit Fractions" : "Comparing Unit Fractions";
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold border px-2.5 py-0.5 rounded-full ${badgeCls}">${badgeText}</span>
+          <span class="text-xs font-bold text-slate-500">Ticket ${t.id}</span>
+        </div>
+        <p class="text-base sm:text-lg font-bold text-slate-900">${t.title}</p>
+      `;
+
+      const barsWrap = document.createElement("div");
+      barsWrap.className = "space-y-3";
+
+      t.bars.forEach((b, bIdx) => {
+        const state = bIdx === 0 ? exitBarA : exitBarB;
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="${bIdx === 0 ? "text-teal-700" : "text-sky-700"}">${b.label}</span>
+            <span>${state.filter(Boolean).length}/${b.den}</span>
+          </div>
+        `;
+        const bar = document.createElement("div");
+        bar.className = "bar h-12";
+        for (let i = 0; i < b.den; i++) {
+          const seg = document.createElement("div");
+          seg.className = "bar-segment" + (state[i] ? " " + b.color : "");
+          seg.textContent = `1/${b.den}`;
+          seg.onclick = () => {
+            if (bIdx === 0) exitBarA[i] = !exitBarA[i];
+            else exitBarB[i] = !exitBarB[i];
+            renderExitTicket();
+          };
+          bar.appendChild(seg);
+        }
+        wrap.appendChild(bar);
+        barsWrap.appendChild(wrap);
+      });
+      box.appendChild(barsWrap);
+
+      const optsWrap = document.createElement("div");
+      optsWrap.className = "pt-2";
+      optsWrap.innerHTML = `<div class="text-sm font-bold text-slate-700 mb-2">Tap the correct answer:</div>`;
+      const btnRow = document.createElement("div");
+      btnRow.className = "flex flex-wrap gap-3 items-center";
+      t.options.forEach((opt, oIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "bg-white border-2 border-teal-700 text-teal-800 hover:bg-teal-50 font-extrabold px-5 py-2.5 rounded-xl text-base cursor-pointer";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          const fb = document.getElementById("exit-fb");
+          if (oIdx === t.correct) {
+            fb.textContent = t.success;
+            fb.className = "mt-3 text-sm sm:text-base font-bold text-teal-700";
+          } else {
+            fb.textContent = "Not quite — use the equal-part bar(s) above and try again!";
+            fb.className = "mt-3 text-sm sm:text-base font-bold text-amber-700";
+          }
+        };
+        btnRow.appendChild(btn);
+      });
+      const rst = document.createElement("button");
+      rst.type = "button";
+      rst.className = "no-print bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer";
+      rst.textContent = "Reset";
+      rst.onclick = () => selectExitTicket(activeExitIdx);
+      btnRow.appendChild(rst);
+
+      optsWrap.appendChild(btnRow);
+      const fb = document.createElement("div");
+      fb.id = "exit-fb";
+      optsWrap.appendChild(fb);
+      box.appendChild(optsWrap);
+    }
+
+    /* ======================================
+       INITIALIZE ALL 7 STAGES
+       ====================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      renderFairShare();
+      setAnatomy(1, 2);
+      renderUnitVsNonUnit();
+      renderShadingLab();
+      renderFolder();
+      renderWall();
+      renderStaircase();
+      renderOrderingChallenges();
+      renderWbA();
+      renderWbPizza();
+      renderWbC();
+      renderSaPart1();
+      renderPills();
+      renderSaPart3();
+      renderSaPart4();
+      renderOrder(1);
+      renderOrder(2);
+      renderGrid7();
+      selectExitTicket(0);
+    });
   </script>
 </body>
 </html>
